@@ -1,0 +1,265 @@
+{
+  "high": [],
+  "medium": [],
+  "low": [
+    {
+      "text": "Dashboard 线上部署被 Vercel token 权限卡住, 需 Max 处理: 线上 Dashboard (max-dashboard-psi.vercel.app) 仍是 2026-02-20 的陈旧版本, 2026-12-11 已修好的 dataUrl 路径修复尚未上线; 手动跑 `cd dashboard && vercel --prod --yes` 失败 —— 错误 'Could not retrieve Project Settings' / 'The token provided via --token argument is not valid', ~/.vercel/auth.json 里的 token (vck_0TdHB4v2..., account maxinfang-5967) 能通过 /v2/user 鉴权但 scope 受限: /v9/projects 返回空列表, /v9/projects/<projectId> 返回 not_found, /v2/teams 返回 forbidden, /v6/deployments 返回 forbidden —— 即该 token 只能读账号不能列项目/部署, 需要 Max 补一个有 project scope 的 token (或自己在 Vercel 控制台点一次 deploy); 新建的 cron dashboard-freshness (每天 09:37) 会在部署恢复后自动确认线上 lastUpdate 与本地一致并停止告警",
+      "done": false
+    },
+    {
+      "text": "fal.ai 账户余额耗尽被锁 (User is locked. Reason: Exhausted balance), pipeline-health-check 的 fal-auth 检查持续 WARN: 需要 Max 到 fal.ai/dashboard/billing 充值; 已有 Replicate 自动降级兜底所以视频管道不受阻, 但 fal 渲染能力当前不可用",
+      "done": false
+    }
+  ],
+  "done": [
+    {
+      "text": "修复 Dashboard 线上数据面板全部 404 + 部署陈旧 10 个月 (max-dashboard-psi.vercel.app): (1) 根因 (两个独立缺陷叠加) —— 缺陷 A 数据路径全错: dashboard/ 目录是 Vercel 站点 ROOT (outputDirectory \".\"), 所以线上 JSON 实际在 /data/<file>.json, 但 dashboard/index.html 里三处 fetch 写的是相对路径 'dashboard/data/heartbeat.json' / 'dashboard/data/provider-status.json' / 'dashboard/data/video-history.json', 线上解析成 /dashboard/data/*.json 全部 404 —— heartbeat / provider status / video history 三个面板在真机上全是空的, 而这三处 fetch 都带 .catch() 兜底, 于是坏掉了半年多也没人发现; 缺陷 B 部署陈旧: 线上 index.html 内容与 git 里 a63750a (2026-02-20) 那个 commit 完全一致 (md5 相同), /data/ideas.json 的 lastUpdate 还停在 2026-02-19 —— 也就是说 12-08 上线的 Video Provider Status 卡片等近期所有 Dashboard 改动根本没上线, 每天 auto-push 推的 dashboard/ 变更从来没有真正部署出去, 也没有任何机制发现这件事; (2) 修复 —— index.html 新增 dataBase/dataUrl() 助手 (按 window.location.pathname 是否含 '/dashboard/' 决定前缀, 兼容 Vercel 根路径与 /dashboard/ 子路径两种部署形态), 三处 fetch 全部改用 fetch(dataUrl('xxx.json')); 同时修掉 Tools 页 Quick Links 里指向 https://dashboard.max-dashboard.workers.dev 的死链 (该域名 DNS 根本不解析, 已改为 max-dashboard-psi.vercel.app); (3) 新增防复发机制 —— scripts/check-dashboard-live.js (检测线上 lastUpdate 是否落后于本地 = 陈旧 / 线上 index.html 是否含 dataUrl( = 修复是否已上线 / 三个数据文件是否 404, 全程 AbortSignal.timeout + 每步 try/catch 保证永不抛异常, CLI 恒 exit 0); 新增 scripts/test-check-dashboard-live.js (8 条断言: 新鲜站点 / 陈旧站点 / 线上缺修复 / 404 数据文件 / fetch 抛异常不外泄 / 本地缺 dataUrl 调用点, 全部用 stub fetchImpl 离线跑); 把 dashboard-live-freshness 接进 scripts/pipeline-health-check.js 作为第 20 项检查 (该脚本非 cron 调度, 不会打挂任何定时任务); 新增 scripts/dashboard-freshness-cron.js (健康时完全静默, 仅异常时用 openclaw message send 自投递告警, 沿用 run-tests-cron.js 已验证模式) + 新建 cron dashboard-freshness (每天 09:37 Sydney, command 类型, timeout 180s, delivery=none, job dabdc8b2-185a-46cf-bd58-2760d374f95b); (4) 顺带修复 skills/deploy-dashboard/deploy-dashboard.js —— 它从 workspace/config.json 读 VERCEL_TOKEN, 但那个文件根本不存在, 所以这个 skill 永远拿不到 token 无法部署; 新增导出的 resolveVercelToken() 按 config.vercel.token -> process.env.VERCEL_TOKEN -> process.env.VERCEL_API_KEY -> ~/.vercel/auth.json 的 tokens['vercel.com'].token 顺序解析, 并把 Vercel 项目名更正为 max-dashboard, 注明 dashboard/ 是站点 ROOT 所以数据在 /data/; (5) 验证 —— node scripts/test-check-dashboard-live.js 8/8 全过, scripts/run-tests.js 16/16 套件全绿, check-dashboard-live.js CLI 实跑正确报出 ok=false stale=true liveHasFix=false brokenPaths=2 (三个真实问题全部命中), dashboard-freshness-cron.js 实跑确认 Telegram 告警送达 (message ID 1229), cron list 确认新任务已注册且状态 idle",
+      "done": true
+    },
+    {
+      "text": "修复 OpenCode 代码任务通道: Antigravity 模型被静默退役 (404) 导致每天早报的代码类任务全废: (1) 根因 —— 两层叠加, 第一层是缓存插件 ~/.cache/opencode/packages/opencode-antigravity-auth@latest 实际装的是 1.6.0 而 npm latest 已是 2.1.2, 1.6.0 发出的 Antigravity user-agent 过时被后端拒绝 ('This version of Antigravity is no longer supported'), 后端不报错不退出只无限刷警告, wrapper 干等 45 分钟才超时; 升级插件到 2.1.2 后警告消失, 但立刻暴露第二层 —— 默认模型 antigravity-claude-opus-4-6-thinking 已被 Antigravity 后端静默下架, 每个请求只回 'Error: Requested entity was not found. / Status: 404', 而 wrapper 把 404 当普通非零退出, 根本没走到 fallback 链, 于是一个死模型 id 就把整个代码任务槽位打穿, 哪怕配置里明明有可用模型; (2) 实证 —— 逐个实测模型: google/antigravity-gemini-3-flash 可用 (PONG), antigravity-claude-opus-4-6-thinking 与 antigravity-claude-sonnet-4-6 均 HTTP 404 已退役, antigravity-gemini-3-pro 后端称已不可用 (超时), antigravity-gemini-3.1-pro 未注册为 provider model, opencode/deepseek-v4.1-flash-free 与 opencode/mimo-v2.6-flash-free 正常, opencode/glm-5.3-flash-free 坏 (留链尾), 独立 Gemini CLI 因未配置 auth 不可用; (3) 修复 (环境层) —— 备份 package.json/package-lock.json (后缀 .bak-2026-12-09) 后安装 opencode-antigravity-auth@2.1.2, 并把 ~/.config/opencode/opencode.json (备份 opencode.json.bak-2026-12-09-opencode-fix) 的 plugin 固定钉在 2.1.2 不再跟 latest 漂移, model 与 small_model 都改成 google/antigravity-gemini-3-flash; (4) 修复 (代码层, durable) —— scripts/run-opencode.js 新增 MODEL_NOT_FOUND_RE + isModelNotFound() 识别 'Requested entity was not found' / 'Model not found' / 'is no longer available' / 'Status: 404', FALLBACK_WORTHY_RE 同步补上这四种模式 (模型退役与 quota 锁死同等级别: 主模型不可用就必须换下一个而不是宣告整段失败), runAttempt 返回值新增 modelNotFound 字段, 主循环新增分支打印 'MODEL NOT FOUND — the backend no longer serves <model>' 并直接接上下一个模型, DEFAULT_FALLBACK_MODELS 首位插入实测可用的 google/antigravity-gemini-3-flash (新链 gemini-3-flash -> deepseek -> mimo -> glm); (5) 验证 —— scripts/test-run-opencode.js 新增 T7/T8/T9 三组断言 (404 与退役公告能被检出 / 良性输出与空值不误判 / 退役模型必须具备 fallback 资格 / 实测可用模型排链首且链内无重复) 共 38 条全绿; 端到端实跑 node scripts/run-opencode.js --timeout 2 --no-verify 'Reply with exactly: PONG': attempt=1 (默认模型) 0.1min 即以 MODEL NOT FOUND 退出, 自动切 attempt=2 google/antigravity-gemini-3-flash 返回 PONG, exit 0 —— 修好前是默认模型 404 直接整段失败, 修好后 0.1 分钟内自动切到可用模型正常产出",
+      "done": true
+    },
+    {
+      "text": "Dashboard 新增 Video Provider Status 卡片 (scripts/sync-provider-status.js + scripts/test-sync-provider-status.js): fal.ai 账户自 2026-11-30 起被锁, 管道一直在跑 Replicate 降级路径, 但这个降级是静默的 —— 唯一信号只是 pipeline-health-check 里一行 WARN, 而 Dashboard (Max 唯一真正会看的地方) 完全不显示, 于是「所有视频都在用备用 provider」这件事连续好几周都没人知道; 新脚本复用管道同一个 skills/_shared/fal-probe.js 探针 + pipeline-health-check 里同款 Replicate 鉴权端点, 读取 notify-fal-lock.js 写的 memory/.sent-markers/fal-lock-state.json 拿到锁定原因与上次通知时间, 把 activeProvider/falLocked/daysSinceNotification/status 写进 dashboard/data/provider-status.json; buildStatus() 抽成纯函数便于离线测试, 10 条断言全过 (fal 可用->fal/ok, fal 不可用->replicate/degraded, 两者都不可用->replicate/degraded, daysSinceNotification 计算, null/非法时间戳不抛错, lockReason 透传), 脚本永远 exit 0 (探测失败写 status=unknown 而不是把 cron 打成 error); Dashboard Business 页新增 glass-card 展示 OK/DEGRADED + 当前 provider + fal 状态, 降级时直接提示 fal.ai/dashboard/billing 充值, 全部英文, JSON 缺失时显示 Provider status unavailable 不影响其他面板; 新增 cron provider-status-sync (每天 09:23 Sydney, command kind, timeout 90s, delivery=none) 自动刷新状态; run-tests.js 15/15 套件全绿, cron-payload-lint 17 项全 PASS",
+      "done": true
+    },
+    {
+      "text": "为 Replicate 降级路径补上音频合并回归测试 (scripts/test-video-merge-fallback.js): fal 账户被锁期间所有视频走 Replicate, TTS 音频靠本地 ffmpeg mux 进去, 而 mergeVideoWithAudio 自己吞异常并返回原视频路径, 一旦 ffmpeg 出错就会静默发布静音视频; 新测试用 lavfi 合成 5s 视频+mp3 音频跑真实合并, 用 ffprobe 断言输出确实带 audio stream (而不是只看返回路径), 同时断言 decideProvider 在 fal 锁定/有音频/可用/显式 replicate 四种情形下的路由, 共 8 条断言全过, run-tests.js 14/14 套件全绿",
+      "done": true
+    },
+    {
+      "text": "SANYATA 电商项目 README 重写 (create-next-app 模板 → 真实项目文档) + 删除 410 占位路由",
+      "done": true
+    },
+    {
+      "text": "新增 fal 账户锁定的主动通知机制 (scripts/notify-fal-lock.js + fal-lock-notifier cron): (1) 根因 —— fal.ai 余额耗尽被锁 (403 Exhausted balance) 只在 pipeline-health-check 里留一条 WARN, 而该检查没有自己的推送通道, 所以 Max 完全不知道视频管道已经悄悄降级到 Replicate (TTS 音频不再渲染进视频), 每天的 WARN 退化成背景噪音, 真正需要动手充值的那一次被淹没; (2) 修复 —— 新增 scripts/notify-fal-lock.js: 复用 skills/_shared/fal-probe.js 探针 (与管道同一个 app veed/fabric-1.0, 不重复造轮子), 把 decide() 做成纯函数做决策 —— fal 可用则清空 marker 静默退出; 不可用且状态未变则静默跳过不刷屏; 首次被锁 / 原因变化 / 距上次提醒 >= 7 天才发一条 Telegram, 状态存 memory/.sent-markers/fal-lock-state.json 做幂等 (locked / reason / lastNotifiedAt / notifiedCount); 发送失败时保留 notifiedCount 下次重试, 顶层 catch 保证永远 exit 0 不把 cron 打成 error; (3) 新增 cron 任务 fal-lock-notifier (每天 09:17 Sydney, command kind, timeout 120s, delivery=none 由脚本自投递, 与房租提醒同一套已验证模式), 避开 agentTurn 那个 \"Agent couldn't generate a response\" 的老坑; (4) 验证 —— 新增 scripts/test-notify-fal-lock.js 共 14 条断言 (可用不发 / 首次锁发 / 原因变发 / 未到期不发 / 超 7 天发 / force 发 / 通知次数递增 / isDueForReminder 的 null 与非法时间戳与 7 天边界 / state 读写往返) 全过, scripts/run-tests.js 13/13 套件全绿, cron-payload-lint.js 17 项全 PASS WARN=0 FAIL=0, 手动 openclaw cron run --wait 实跑确认命令 exit 0 且 Telegram 送达 (message ID 1107), 随后模拟重跑确认 send=false 不重复打扰",
+      "done": true
+    },
+    {
+      "text": "修复 skills/n8n-core 的 webhook URL 与 HTTP method 探测错误 (call() 对所有 workflow 必然 404): (1) 根因 —— sync() 用 n8n_list_workflows 的返回值拼 webhook, 但该接口根本不返回 webhook 字段, 于是永远 fallback 成 slug 化的 workflow 名 (mb-upload-replicate-files-bridge), 而 n8n 2.x 的生产 webhook 真实路径是 <workflowId>/webhook/<path> (VwrCZB9rFbSeVfAG/webhook/r2/presign), 实测 POST /webhook/mb-upload-replicate-files-bridge 返回 404, 而 POST /webhook/VwrCZB9rFbSeVfAG/webhook/r2/presign 返回 200 —— 也就是说 n8n.call() 对每一个 workflow 都是坏的, 只是没人调用它所以没暴露; (2) method 探测同样是猜的 —— knownGetWorkflows = ['r2','presign','upload','status','check'] 按 workflow 名做 includes 匹配, 'MB Upload - Replicate Files Bridge' 命中 'upload' 直接被判成 GET, 而真实 Webhook 节点是 httpMethod=POST; 节点扫描那层也有 bug: 用 '第一个带 parameters.path 的节点' 而不是 'type 是 webhook 的节点', 且 httpMethod 缺失时 fallback 到 'GET' (n8n webhook 默认是 POST); 同步.js 里的 GET_KEYWORDS 同样把 'upload' 算进 GET 关键词, 且 buildConfig 直接重建 config 对象, 会把 n8n.apiKey 一并抹掉 (跑一次 sync.js 就把鉴权配置擦干净了); (3) 修复 —— webhook 路径改从 n8n 自己的 sqlite 里查 (select webhookPath from webhook_entity join workflow_entity on wf.id=w.workflowId where wf.name=...), 拿到完整可用的 '<workflowId>/webhook/<path>', 查不到再 fallback 到用 workflowId + Webhook 节点 parameters.path 拼 '<workflowId>/webhook/<path>'; method 一律以 Webhook 节点 (node.type 含 webhook) 的 parameters.httpMethod 为准, 缺省 POST, 名字关键词启发式降级成 fallback 且要打 WARN; 节点扫描改成按 type 选 webhook 节点; catch (e) {} 那处空 catch 要打日志 (mcporter 失败时不能静默); 导出 getWebhookUrl 便于测试; sync.js 的 buildConfig 必须保留现有 config.n8n.apiKey 等已有 n8n 段字段; (4) 验证 —— 新增 scripts/test-n8n-core.js 断言 (webhook 路径从 sqlite 解析成 <workflowId>/webhook/<path> / method 取自 webhook 节点 httpMethod 且缺省 POST / 'upload' 这类名字不再被当成 GET 证据 / buildConfig 不丢 apiKey / getWebhookUrl 拼出的 URL 与 sqlite 里的 webhookPath 一致), 跑 scripts/run-tests.js 全套件全绿, 再端到端跑一次真实调用 (require('./skills/n8n-core').call('mb-upload-replicate-files-bridge', {})) 确认不再 404",
+      "done": true
+    },
+    {
+      "text": "修复 cron-health-check.js 与 cron-payload-lint.js 的恢复判定分歧 (health-check 把已恢复任务永久报 WARN): (1) 根因 —— 两个检查器共用 scripts/lib/cron-recovery.js 判定恢复, 但 health-check 的 cron-recent-failures 把 RECOVERED 的任务 push 进 warning 数组, 末尾 warning.length>0 就返回 {ok:false, warn:true}, 于是 8 个全部已恢复的任务 (auto-push-workspace / morning-builder / Dropshipping / daily-security-audit / weekly-email-sync / ai-domain-monitor / 房租提醒 / morning-report-fallback) 让规则停在 WARN; 而 lint 侧同一个检查把 recovered 单独归入 RECOVERED 列表并让规则回到 PASS —— 同一份数据, 两个检查器给出相反结论 (lint PASS=17 WARN=0 vs health-check 4/7 passed 3 warnings); (2) 附带分歧 —— (a) health-check 的 cron-recent-failures 用 runs.slice(0, RECENT_RUNS) 只取最近 30 条做分母 (morning-builder 显示 4/30), lint 用整个 30 天窗口 (4/31), 同一任务两个分母, 修复时统一成整个窗口; (b) health-check 的 cron-delivery-failures 完全没有恢复检测 —— 只要 30 天窗口内出现过一次 not-delivered/failed 就永久 WARN, 现在报 'morning-builder (not-delivered) x3, Dropshipping Project Helper (not-delivered) x2', 但查询真实库显示这些 run 之后所有 announce 任务的 run 全部 delivery_status='delivered', 故障早已修复却还在每天报警; (3) 修复 —— health-check 的 cron-recent-failures 改成与 lint 完全一致: recovered 单独归入 recovered 列表按 INFO 打印, 只有未解决的失败才让规则保持 WARN, 全恢复时 detail 变成 'No active failures in the last 30 days (N recovered job(s))'; cron-delivery-failures 增加恢复检测, 用该任务最近一次 run 的 delivery_status 判断是否已恢复 (最近 N 次成功投递即视为已恢复), 已恢复的投递失败归入 RECOVERED 列表按 INFO 打印, 未恢复的才 WARN; 两个检查器必须共用同一套逻辑, 保持一致不再次分叉; (4) 验证 —— 在 scripts/test-cron-payload-lint.js 新增 fixture 断言 (health-check 侧 recovered 不再让规则 WARN / 全部恢复时规则 PASS 且 detail 含 recovered 计数 / 存在未解决失败时仍然 WARN / 投递失败已恢复则不 WARN / 投递失败未恢复仍然 WARN), 跑 scripts/run-tests.js 全套件全绿, 再在真实库上跑一次 health-check 确认 WARN 从 3 降到只剩真实问题 (cron-disabled-jobs 是有意禁用不是故障)",
+      "done": true
+    },
+    {
+      "text": "修复 cron 恢复检测阈值写死 3 次绿跑, 导致周频任务永久假 WARN: (1) 根因 —— cron-payload-lint.js 和 cron-health-check.js 的恢复判定都写死 consecutiveGreen >= 3, 但这个阈值隐含假设任务每天至少跑一次; weekly-email-sync 是 cron 0 9 * * 0 (每周一次), 2026-11-22 那次 timeout 失败修好之后 (11-25 已修 download-emails.js 加 AbortSignal.timeout), 后面 11-22 09:06 / 11-29 09:03 两次都成功, 但绿跑数只有 2 < 3, 所以规则一直停在 WARN —— 要到 2026-12-13 跑满第三次绿跑才会翻成 RECOVERED, 也就是说早报会连续三周谎报一个已修好的故障; (2) 实证 —— 直接查库确认 weekly-email-sync 8 次历史 run 的时间间隔中位数约 7 天, 而 daily 类任务间隔约 1 天, 两者用同一个阈值本身就是错的; (3) 修复 —— 阈值按任务的实际运行节奏 (cadence) 自适应: 用该任务历史 run 的间隔中位数估算 cadence (median gap, 不解析 cron 表达式, 对 every_ms 任务同样成立), median <= 2 天 -> 仍需 3 次绿跑, 2 < median <= 6 天 -> 需 2 次, median > 6 天 -> 只需 1 次绿跑 (最近一次跑成功即视为已恢复); 两个检查器 (cron-payload-lint.js / cron-health-check.js) 必须用同一套逻辑, 保持它们互相一致 (2026-11-29 刚把两者对齐过, 不能再分叉); 连续绿跑计数本身不变 (从最新一条往回数, 遇到非 ok 即中断, in-flight 的 started/running 不打断绿跑串); (4) 验证 —— 在 scripts/test-cron-payload-lint.js 和 scripts/test-cron-health-check.js 的 fixture 里新增一条周频任务 (最近一次失败 + 之后 1 次绿跑), 断言它被标记 RECOVERED 且不再出现在活跃失败列表里, 同时断言日频任务 1 次绿跑仍然不算恢复 (防止把阈值放得太松导致真故障被误判为已修复); 跑 scripts/run-tests.js 全套件全绿, 再在真实库上跑一次 lint 确认 weekly-email-sync 从 WARN 列表消失",
+      "done": true
+    },
+    {
+      "text": "修复 run-opencode.js 后端失效时静默空转到超时 (OpenCode 代码任务通道全废): (1) 根因 —— opencode 的 DEFAULT 模型由本地 Antigravity runtime 驱动, 当 Antigravity 版本过旧时后端不报错, 而是无限刷 'This version of Antigravity is no longer supported. Please download and install the latest version at https://antigravity.google/download' 这行警告, 既不产生任何模型输出也永不退出, wrapper 就一直干等到 timeout (默认 45 分钟) 才报 TIMEOUT, 且因为这不是 quota 类错误, 根本不会触发 fallback 链 —— 等于每天早报的代码类任务全部空转 45 分钟零产出; (2) 实证 —— 实测 4 个模型: default(antigravity-claude-opus-4-6-thinking) 空转到超时, opencode/glm-5.3-flash-free 立刻 'Unexpected server error' (UnknownError, exit 1), opencode/deepseek-v4.1-flash-free 与 opencode/mimo-v2.6-flash-free 均正常返回 PONG (0.1~0.2min); (3) 修复 —— 新增 UNSUPPORTED_RE + isUnsupportedOutput() 识别该警告, 累计到 UNSUPPORTED_ABORT_THRESHOLD=5 次立刻 SIGTERM 提前中止该次 attempt (从 45 分钟降到 12 秒), 失败原因单独标记为 unsupportedAborted 并归类为 BACKEND UNSUPPORTED 而非 TIMEOUT, 有后续模型时直接接上 fallback 链而不是宣告超时退出; FALLBACK_WORTHY_RE 补上 'no longer supported' 让它也具备 fallback 资格; DEFAULT_FALLBACK_MODELS 重新排序为 deepseek -> mimo -> glm (把实测坏掉的 glm 挪到最后, 避免它挡住前面能用的模型); (4) 验证 —— 端到端跑 node scripts/run-opencode.js --timeout 5 'Reply with exactly: PONG': attempt=1 在 0.2min 即因 BACKEND UNSUPPORTED 提前退出, 自动切到 attempt=2 opencode/deepseek-v4.1-flash-free 返回 PONG, exit 0; 新增 scripts/test-run-opencode.js 共 27 条断言 (unsupported 输出检测 / 良性输出不误判 / fallback-worthy 判定 / 默认链顺序两个可用模型在前坏模型在后 / buildFallbackChain 优先级与去重 / parseArgs 各种组合 / 阈值常量) 全部通过, scripts/run-tests.js 10/10 套件全绿",
+      "done": true
+    },
+    {
+      "text": "修复 cron-payload-lint.js 的 cron-recent-failures 规则与 cron-health-check.js 自相矛盾 (已修好的失败永久挂 WARN): (1) 根因 —— 两个检查器读同一张 cron_run_logs 表但判定逻辑不一致: cron-health-check.js 从 2026-11-20 起就有恢复检测 (最近连续 >=3 次 ok 且 consecutive_errors=0 -> 标记 RECOVERED, 不算活跃问题), 而 cron-payload-lint.js 没有这段逻辑, 把 30 天窗口内的每一次失败都算进去 —— 一周前修好的故障会让规则永远停在 WARN, 早报里天天刷 10 个 job 在失败, 实际 8 个已 RECOVERED; (2) 修复 —— 在 lint 的 cron-recent-failures 规则里补上与 health-check 完全一致的恢复检测 (按时间倒序数连续绿跑, >=3 且 consecutive_errors==0 判为 recovered), recovered 单独归入 RECOVERED 列表按 INFO 打印并与 health-check 用同样的措辞, 只有真正未解决的失败才让规则保持 WARN; 全绿时规则回到 PASS 且 detail 变成 'No active failures in the last 30 days (N recovered job(s))'; JSON 报告保留原有字段并新增 recovered (boolean) 与 consecutive_green (number); (3) 附带修两个真 bug —— (a) 在跑的任务会以 status='started' 记一条 run log, 它不是失败却会打断连续绿跑计数, 导致正在跑的任务看起来像'最近一次失败了' (morning-builder 就是这样被误判的), 现在 in-flight 状态不打断绿跑计数; (b) 只存在于 run log、cron_jobs 里已删除的任务 (比如一次性的探针 job a95c3548) 会被当成幽灵失败上报 (显示 1/1 failed 100%), 现在直接跳过并打印 'skipped N run-log-only job(s) no longer in cron_jobs'; (4) 验证 —— 新增 6 条 fixture 断言 (历史失败+绿跑标记 RECOVERED / RECOVERED 的 job 不再出现在活跃失败列表 / 最近一次失败的任务仍算活跃失败且规则保持 WARN / 绿跑但 consecutive_errors>0 不算 recovered / 已删除 job 被跳过并有 skip 计数行 / 该检查项存在), scripts/test-cron-payload-lint.js 全部断言通过, scripts/run-tests.js 9/9 套件全绿, scripts/cron-payload-lint.js 在真实库上 PASS=16 WARN=1 FAIL=0 (唯一剩的 WARN 是两个真活跃故障: morning-builder 与 weekly-email-sync)",
+      "done": true
+    },
+    {
+      "text": "修复 cron fallback 链零冗余 (单点故障导致 \"All models failed\"): (1) 根因 —— 链是 primary minimax/MiniMax-M2.5 + fb minimax/MiniMax-M3 + fb minimax-cn/MiniMax-M2.5, 但 minimax-cn 只是 minimax provider 的 hookAlias, 昨天加的 models.providers.minimax-cn 条目 baseUrl 指向 api.minimax.io —— 和 primary 同一个 global host (真正的 CN 端点是 api.minimaxi.com), 所以三个条目同厂商同端点, 一次 overloaded_error 就把整条链打死; google 那两条更是死重 (403 账单欠费 + 登录过期), 只会贡献噪音 —— 这就是所有 \"All models failed (3)\" 失败长得一模一样的原因 (morning-builder 4/31 / Dropshipping 4/33 / ai-domain-monitor 3/34), 且 consecutive_errors=0 说明是\"没有真备援\"而非\"瞬时故障\"; (2) 实证 —— 逐一实测各端点+各 key: api.minimax.io + MINIMAX_ACCOUNT_KEY = 200 正常; api.minimax.io + .zshrc 的 MINIMAX_API_KEY = 401 无效; api.minimaxi.com (真 CN) + 两个 key 全 401; google generativelanguage = 403 billing 欠费; openrouter = 小请求能通但真实 agent 请求 402 (total_credits=0, 余额耗尽), .env 里那把 key 更是 401 User not found; 只有 api.openai.com + OPENAI_API_KEY 完全健康且厂商独立 (gpt-4.1-mini / gpt-4o-mini / gpt-5.4-mini 均 200); (3) 修复 —— 新增 models.providers.openai (baseUrl api.openai.com/v1, api openai-completions, apiKey 取自 credentials/.env, timeoutSeconds=600 保证 cron 60s idle watchdog 仍被解除), 把 6 个 enabled agentTurn job (morning-builder / auto-push-workspace / Dropshipping / weekly-email-sync / ai-domain-monitor / openclaw-preflight) 的 fallback 全部改写为 [\"openrouter→openai/gpt-4.1-mini\",\"minimax/MiniMax-M3\",\"openai/gpt-4o-mini\"], 同步更新 agents.defaults.model.fallbacks 与 agents.defaults.models 白名单, 并把试用中发现余额耗尽的 openrouter provider 完整移除 (配置不许留假选项); minimax-cn 保留但不再承担任何兜底责任; (4) 验证 —— 建了一个一次性探针 job (primary 故意用 403 欠费的 google/gemini-2.5-flash, fb 用 openai/gpt-4.1-mini, delivery=none), 强制跑完 status=ok / provider=openai / model=gpt-4.1-mini / 5.5s —— 即自动故障转移真的生效, 这正是以前报 \"All models failed\" 的场景; 探针 job 事后删除, 白名单还原; 另外用 openclaw agent 实测 openai/gpt-4.1-mini 走通 (winnerProvider=openai); (5) 新增 2 条永久 lint 规则防复发 —— cron-fallback-allowlist (FAIL 级: job 引用的 primary 和 fallback 每一个 model 都必须在 agents.defaults.models 白名单里, 非空但全不可用的 fallback 列表会被 runner 在 agent 启动前直接拒绝, 正是 11-27 干掉 a95c3548 job 的签名) + cron-fallback-vendor-diversity (WARN 级: primary+fallback 全部来自同一厂商 = 单点故障, 按厂商前缀比较); 补 scripts/test-cron-payload-lint.js fixture 断言 (白名单外 model 被抓 / 白名单内不被抓 / 单厂商被抓 / 双厂商不被抓); run-tests.js 9/9 套件全绿, cron-payload-lint.js 17 checks PASS=16 WARN=1 FAIL=0 (剩的唯一 WARN 是含修复前历史的 30 天失败率统计)",
+      "done": true
+    },
+    {
+      "text": "修复 minimax-cn fallback 被 60 秒 idle watchdog 卡死 (cron 全模型失败的真凶): (1) 根因 —— OpenClaw 的 resolveLlmIdleTimeoutMs() 只在 cfg.models.providers.<id>.timeoutSeconds 存在时解除 cron 的 CRON_LLM_IDLE_TIMEOUT_MS=60s 封顶, 而 resolveConfiguredProviderConfig() 的 provider key 匹配是「小写归一化后的精确匹配」(findNormalizedProviderValue 只做 normalizeProviderId, 不做 hookAlias 展开), 所以 minimax-cn 这个 minimax 插件的 hookAlias **不会**继承 minimax 的 timeoutSeconds:600 —— 实测 openclaw models list --provider minimax-cn 有模型且 Auth=yes 但配置里查无此 provider, 6 个 agentTurn 任务 (morning-builder / auto-push-workspace / Dropshipping / weekly-email-sync / ai-domain-monitor / openclaw-preflight) 的 fallback#2 全是 minimax-cn, 于是它们一旦走到 fallback 就只剩 60s 静默容忍, 长响应必被砍成 \"All models failed\"; (2) 修复 —— 在 models.providers 下新增 minimax-cn 条目 (baseUrl 与 api 同 minimax, api: anthropic-messages, authHeader: true, timeoutSeconds: 600, 显式列出 M2.5/M3 两个 model), 让配置侧能查到 timeoutSeconds; schema 校验要求自定义 provider 必须同时声明 baseUrl + models (minimax-cn 不在 BUILT_IN_MODEL_PROVIDER_OVERLAY_IDS 里, 所以不能只写一个 timeoutSeconds 字段), 首次 dry-run 就是被这条规则挡下的; (3) 验证 —— openclaw config validate 通过, openclaw models list --provider minimax-cn 仍显示 Auth=yes, 真实发起 minimax-cn/MiniMax-M2.5 对话拿到 PONG (说明路由与鉴权没被配置覆盖破坏), 跑 scripts/cron-payload-lint.js 确认 cron-llm-idle-timeout 从 WARN 翻成 PASS (15 项检查 PASS=14 WARN=1 剩的唯一 WARN 是历史失败率统计, 与本次无关), 已备份 openclaw.json.bak-morning-builder-2026-11-27, 全程无需重启 gateway; (4) 顺带查实 —— google 这条备援其实也不可用: 配置里的 key 和 auth profile 里的 key 都过了 models 列表接口 (200) 但真实 generateContent 一律 403 PERMISSION_DENIED「billing account has an outstanding balance」, 所以不能靠加 google 兜底来对冲 MiniMax 全球端点过载, 试加进 agents.defaults.models 白名单后已回滚 (保持配置诚实), 这个账单问题需要 Max 自己处理",
+      "done": true
+    },
+    {
+      "text": "修复 batch-video-pipeline.js 静默吞错 + 永远 exit 0: (1) 根因 —— 脚本结尾是 `runBatch().catch(console.error)`, 任何 reject 都被吞掉且进程永远 exit 0, 调用方 (或 cron) 只看退出码时完全分不出\"批次全失败\"和\"批次成功\"; (2) 单张图失败时 processImage 只 console.error 后 return null, 失败被丢弃, 最终 summary 无论成败都打印 \"✅ Batch complete!\" —— 报错是假的; (3) 修复 —— 新增模块级 failures 数组收集每张图的失败原因; processImage 在 runPipeline 抛错 **或** 返回结果里没有 videoPath/mergedVideoPath 时都记一条失败 (原来\"成功但没产出视频\"会被当成功); 结尾按 failures 长度分流, 有失败打印 \"⚠️ Batch finished with errors!\" + 逐条失败清单并置 process.exitCode = 1, 全部成功才打印 \"✅ Batch complete!\" 并 exit 0; 顶层 reject 改为打印错误后 process.exit(1) 而不是 console.error 了事; (4) 新增 BVP_PIPELINE_MODULE 环境变量做依赖注入, 让测试可以打桩 pipeline 而不用覆盖真实 skill 文件 (初版测试直接改写 skills/mb-jewellery-video/index.js 太危险, 已改为临时目录 stub); (5) 新增 scripts/test-batch-video-pipeline.js —— 7 组共 14 条断言 (无参数 exit 非零 / --folder 缺值 exit 非零 / 目录不存在 exit 非零 / 空目录 exit 非零 / pipeline 抛错时错误上浮且 exit 非零 / 成功路径 exit 0 / 1 成 1 败的部分失败批次也 exit 非零), 14/14 全过; (6) scripts/run-tests.js 自动发现新套件, 9/9 套件全绿",
+      "done": true
+    },
+    {
+      "text": "修复 weekly-email-sync 三个真 bug: (1) download-emails.js 的 Gmail API 调用完全没有超时 (gmail.users.messages.list / messages.get 都没传 options.timeout, googleapis 会把 options 透传给 gaxios, gaxios 用 opts.timeout -> AbortSignal.timeout) —— TCP 挂起就永久卡死, 2026-11-19 那次 weekly-email-sync 超时失败 (job execution timed out, last phase: tool-execution-started) 就是这个; (2) 结尾 downloadEmails().catch(console.error) 吞掉所有错误并 exit 0 —— 下载彻底失败时 cron 仍然记 status=ok, 静默假成功, 必须改成 process.exit(1) 并打印错误; (3) 计数全错: existingFiles 用 endsWith('.json') 把 analysis-report.json 和 metadata.json 也算成批次 (3 个批次报成 5 个), totalDownloaded 用 existingFiles.length * BATCH_SIZE 凭空造出 100 封幽灵邮件, metadata 写 totalEmails=350 但磁盘上真实唯一 id 只有 150 —— 要按 batch_ 前缀过滤 + 按 email id 去重统计真实数",
+      "done": true
+    },
+    {
+      "text": "修复 capture-idea.js 把命令行参数当成 idea 捕获: (1) 新增 parseArgs(argv) 解析器 —— 任何以单个短横线开头的参数一律视为 flag, 绝不进入 idea 文本; 未识别的 flag 直接忽略(既不报错也不捕获), 这样即使参数写错也不会污染队列; (2) 全是 flag / 空文本时只打印 Usage 并 exit 0, 不写 ideas 文件; (3) 支持 `--source=<name>` 覆盖 from: 字段、`--file=<path>` 覆盖目标 ideas 文件, flag 消费不污染 idea 正文; (4) IDEAS_FILE 改为惰性解析 (ideasFile() 函数) —— 原本是模块加载时常量, 导致 `--file=` 在 require 之后设置 process.env.IDEAS_FILE 不生效, 顺带修掉这个隐藏 bug; (5) parseArgs + USAGE 加入 module.exports 以便单元测试; (6) scripts/test-capture-idea.js 新增 T9~T13 五组断言 (flag-only 不改文件且 exit 0、未知 flag 被忽略、flag 与正文混排只捕获正文、--source 默认值、parseArgs 单元行为), 34/34 全过; (7) 端到端验证 --source=manual --file= 正常写入且 from: manual, --help exit 0 不写盘",
+      "done": true
+    },
+    {
+      "text": "修复测试套件静默腐烂 27 天 + 首次建立自动化测试守门: (1) 根因 —— scripts/test-rent.js 自 2026-10-27 起一直 FAIL, 因为 commit 35e62b3 把 check-rent.js 改成恒定 exit 0 (逾期状态靠输出文本表达), 但测试还在断言旧的 exit code 1; 该失败从 10-27 烂到今天 (27 天) 没人发现, 因为 (a) 没有任何 cron 任务跑测试套件, (b) 12 个 cron 任务里零个引用 scripts/test-*.js; (2) 修复 test-rent.js 断言 —— 改为 exit code === 0 并注释说明 exit 0 是 2026-10-27 的有意设计 (exit 1 会让 cron 每次记 Exec failed, 看起来像坏了而不是正常房租报告), 41/41 全过; (3) 新增 scripts/run-tests.js 测试套件运行器 —— 自动发现 scripts/test-*.js, 逐个跑, 写 reports/test-suite-latest.json 快照; 判定逻辑连踩四个坑全部记录在脚本注释里 —— v1 扫全文 /\\bFAIL\\b/ 被 lint fixture 里 PASS 断言内的 \"(FAIL present)\" 误判; v2 扫全文数字计数把 \"passed=17 failed=0\" 的通过数 17 当失败数; v3 排除 passed= 后仍被 linter fixture 的 \"1/1 failed (100%)\" 误判 (那是被测工具的输出不是测试结果); v4 只扫 /❌/ 则被本条 idea 自身写入的\"❌ FAIL: 有逾期时退出码为 1\" 历史文本误伤 —— test-resend-morning-report 会回显报告文件内容, 等于 runner 被自己写的报告绊倒; 最终设计 = 退出码为唯一权威判据 (所有 suite 失败时都 exit 非 0, 已逐个核实), 次级网只看每个 suite 最后 6 行里它自己的总结行并按已知格式解析失败数 (ALL PASS passed=N failed=M / ALL FIXTURE ASSERTIONS PASSED / ALL TESTS PASSED / === N passed, M failed === / 测试结果: N 通过 / M 失败), 只读尾部即让被回显的文件内容根本进不了判定; (4) 新增 scripts/run-tests-cron.js —— 全绿时完全静默, 只有失败才用 openclaw message send 自投递告警 (announce 无法按退出码条件投递, 故沿用 send-rent-reminder.js 的自投递模式); (5) 新建 cron 任务 workspace-test-suite (每天 07:30 Sydney, command 类型, timeout 300s, delivery=none) 并强制跑通一次验证 (status=ok, 绿时静默不打扰); (6) 双向验证 runner —— 故意改坏 test-rent.js 断言确认 runner 报 exit code 1 并定位到具体失败行, 还原后复跑确认恢复全绿 (只会 PASS 的 runner 等于没有 runner)",
+      "done": true
+    },
+    {
+      "text": "修复 2026-11-21 早报彻底丢失: (1) 根因 —— 早报报告文件是最后一步才写的, 中间一条 `sqlite3 ...",
+      "done": true
+    },
+    {
+      "text": "修复 cron linter 两处误报: (1) cron-agent-ownership 把 agent_id=NULL 的独立 command 任务 (delivery-rescue / selfsend-rescue / morning-report-fallback) 也算进 ownership 分组 → 3 个 agent-bound job 明明 owner 全部统一 NULL, 却报 \"Mixed ownership\" WARN, 而 cron-health-check.js 同名检查是 PASS, 两个检查器自相矛盾",
+      "done": true
+    },
+    {
+      "text": "修复 cron lint 盲区: cron-missing-timeout 规则只查 agentTurn 任务, 导致 command 型任务 (房租提醒 / morning-report-fallback) 的 payload_timeout_seconds=NULL 长期无人发现 — command 任务没有超时 = 脚本挂死时 runner 永远等下去, 该时隙永久堵塞",
+      "done": true
+    },
+    {
+      "text": "修复 capture-idea.js 缺失去重逻辑 & 优化插入位置 & 修正日期戳",
+      "done": true
+    },
+    {
+      "text": "修复 ai-domain-monitor 静默空跑 (30/32 次 scheduled run 是 no-op, 持续一个月无告警): 根因是 job 被配成 sessionTarget=main + payload.kind=systemEvent — 只把事件塞进主会话就立刻返回, 从不真正派发模型, 所以 status=ok 但 duration 5~12ms、model=null、delivery=not-requested",
+      "done": true
+    },
+    {
+      "text": "修复 cron LLM idle timeout 被硬编码卡在 60 秒: OpenClaw 源码 resolveLlmIdleTimeoutMs() 对 cron trigger 用 min(runTimeout, CRON_LLM_IDLE_TIMEOUT_MS=60s) 封顶, 所以任务自己的 payload_timeout_seconds (300~3600s) 完全无效 → 4 个模型全部在整整 60s 被砍 (Dropshipping 报 All models failed)",
+      "done": true
+    },
+    {
+      "text": "新增自投递补发脚本 scripts/selfsend-rescue.js + 新建 selfsend-rescue cron (09:50/17:50): 房租提醒/每日安全审计改成 command 自投递后, 脚本内 openclaw message send 失败仍是静默丢失, 且 delivery-rescue 只覆盖 announce 模式 → 本脚本按 sent-marker 判断今日是否漏发并幂等重跑发送脚本",
+      "done": true
+    },
+    {
+      "text": "修复 cron-payload-lint.js 文件引用检查误报: 文件存在但 mtime 旧被误判为 stale → 降级为 INFO; 相对路径文件名 (README.md/package.json) 增加 payload 内绝对目录候选解析, 消除 Dropshipping job 误报",
+      "done": true
+    },
+    {
+      "text": "新增通用投递救援脚本 scripts/delivery-rescue.js: 扫描所有 announce 类 cron 任务最近未投递的 run, 把 cron_run_logs.summary 里真实内容补发到 Telegram (morning-builder 已有专用兜底, 房租提醒已改 command 自发, 剩 daily-security-audit / Dropshipping / weekly-email-sync 全部静默丢失)",
+      "done": true
+    },
+    {
+      "text": "新增 cron 配置 linter (scripts/cron-payload-lint.js): 审计所有 cron job 配置 — 缺 fallback 模型 / 缺超时 / announce 无投递目标 / payload 引用已删除文件 / 调用不存在的工具 / 30天失败率统计, 输出 JSON 报告",
+      "done": true
+    },
+    {
+      "text": "新增 cron 健康检查脚本 scripts/cron-health-check.js: 绕过 cron 工具只能看到 1/9 个任务的限制, 直接只读审计 SQLite, 暴露失败率/投递失败/过期文件引用",
+      "done": true
+    },
+    {
+      "text": "给 run-opencode.js 加模型自动降级: 默认模型报 Quota protection 时自动切到备用 free 模型重试, 避免 opencode 任务整段失败",
+      "done": true
+    },
+    {
+      "text": "新增 opencode 孤儿进程自动回收 (scripts/reap-stale-opencode.js) + 在 run-opencode.js 启动前自动清理, 防止 100%+ CPU 空转拖垮整机",
+      "done": true
+    },
+    {
+      "text": "修复 2 个 fetch 缺 AbortSignal.timeout: brave-search/search.js 主搜索 fetch 无超时 (HTTP 挂起永久卡死) + mb-upload/index.js presign PUT 上传无超时",
+      "done": true
+    },
+    {
+      "text": "修复 run-opencode.js 假成功: 产出为空(exit 0 但没改任何文件)时应判失败 — 记录运行前后的 git diff / 文件 mtime 快照, 为空则 exit 1",
+      "done": true
+    },
+    {
+      "text": "修复剩余 skill 的 fetch 缺 AbortSignal.timeout: n8n-core/index.js 的 call() + activateAndRegister()、n8n-workflow-builder/builder.js 的 3 处 API 调用、mb-jewellery-audio/index.js 的 t2a_v2 调用都没有超时, TCP 挂起会永久卡死 (2026-11-04 已修 video skills, 这几个漏了)",
+      "done": true
+    },
+    {
+      "text": "修复 4 个视频 skill 的无限轮询 + 无超时 fetch: runway-video / kling-video / mb-jewellery-video-kling 的 generate() 都是 while(true) 无 deadline (主 pipeline 已在 2026-10-31 加了超时，这 3 个漏了); 且所有视频 skill 的 fetch 都缺 AbortSignal.timeout, TCP 挂起会永久卡死",
+      "done": true
+    },
+    {
+      "text": "修复 fal 预检探针错误: 用 GET 打 POST-only 端点 (405 被判为不可用 → fal 永远被降级) + 探测的 app 与实际生成的 app 不一致 (flux/schnell vs veed/fabric-1.0)",
+      "done": true
+    },
+    {
+      "text": "修复 fal 预检缺失: falStatus() 从未被调用，每次 fal 运行白等一次请求+轮询才降级到 Replicate; 且上传目标按请求模型而非实际 provider 决定",
+      "done": true
+    },
+    {
+      "text": "修复 merge 排在 publish 之后 → Dashboard/历史里全是静音视频 + provider 归属永远错 + fal 视频会双份音频",
+      "done": true
+    },
+    {
+      "text": "FAL→Replicate 自动降级 + 403 错误说人话 + 干掉两个无限轮询 + fal-auth 降为 WARN",
+      "done": true
+    },
+    {
+      "text": "修复 minimaxKey() 认不出 MINIMAX_ACCOUNT_KEY + 新增 fal-auth/minimax-auth 凭据健康检查",
+      "done": true
+    },
+    {
+      "text": "修复 replicate-auth 健康检查假失败 + 清理已死 n8n Cloud host 引用",
+      "done": true
+    },
+    {
+      "text": "修复图片上传给外部模型返回 401 死链 (FAL/Kling 拉不到图)",
+      "done": true
+    },
+    {
+      "text": "修复 opencode 孤儿进程 + GitHub Pages 托管 + 复活死链视频",
+      "done": true
+    },
+    {
+      "text": "修复图片→视频管道上传损坏 (n8n Cloud 已死)",
+      "done": true
+    },
+    {
+      "text": "新视频 auto-save-test-final.mp4 - 建议上传到 R2",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 建议更新 dashboard",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 建议更新 dashboard",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 重复测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 重复测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 无效测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 无效测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "新视频 auto-save-test-final.mp4 - 文件不存在，跳过",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 重复无效测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 重复无效测试数据，已清理",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 已处理过，跳过",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 已处理过，跳过",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 重复无效提醒，已清理",
+      "done": true
+    },
+    {
+      "text": "小时内已生成 5 个视频 - 重复无效提醒，已清理",
+      "done": true
+    },
+    {
+      "text": "新 Skill: test-new-skill - 已存在，跳过",
+      "done": true
+    },
+    {
+      "text": "Sync local ideas to Dashboard",
+      "done": true
+    },
+    {
+      "text": "YouTube 账号运营",
+      "done": true
+    },
+    {
+      "text": "房租催缴 & 状态检查 (Arthur & Cook)",
+      "done": true
+    },
+    {
+      "text": "Instagram 账号运营",
+      "done": true
+    }
+  ],
+  "lastUpdate": "2026-12-11T16:05:05.160Z"
+}

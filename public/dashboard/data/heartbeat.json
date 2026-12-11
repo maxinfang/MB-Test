@@ -1,0 +1,17 @@
+{
+  "level": "watching",
+  "nextInterval": "2h",
+  "recentEvents": 0,
+  "ideasCount": 3,
+  "lastUpdate": "2026-07-23T03:07:00Z",
+  "notes": "Thursday morning heartbeat. Sydney ☀️ Sunny 9-19°C. Rent overdue check completed.",
+  "status": {
+    "active": { "icon": "⚡", "color": "#00ff88", "desc": "忙碌中" },
+    "watching": { "icon": "👀", "color": "#00d4ff", "desc": "观察中" },
+    "idle": { "icon": "😴", "color": "#ffaa00", "desc": "休息中" }
+  },
+  "links": {
+    "events": "https://github.com/maxmas-projects/openclaw/blob/main/workspace/foundry/events/event-store.json",
+    "foundry": "https://github.com/maxmas-projects/openclaw/tree/main/workspace/foundry"
+  }
+}

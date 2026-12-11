@@ -1,0 +1,12 @@
+{
+  "linear-issues": {
+    "dataSource": "data/linear-issues.json",
+    "name": "Linear Issues",
+    "layout": "kanban",
+    "columns": ["backlog", "todo", "in_progress", "in_review", "done"],
+    "showAssignee": true,
+    "showLabels": true,
+    "showDueDate": true,
+    "theme": "glass"
+  }
+}

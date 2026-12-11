@@ -1,0 +1,10 @@
+{
+  "bills": [
+    {"name": "Optus Phone", "amount": 89, "dueDate": "2026-02-21", "category": "📱 Phone", "status": "⏳ Pending"},
+    {"name": "Electricity", "amount": 150, "dueDate": "2026-02-22", "category": "💡 Utilities", "status": "⏳ Pending"},
+    {"name": "Amex Card", "amount": 500, "dueDate": "2026-02-25", "category": "💳 Credit Card", "status": "⏳ Pending"},
+    {"name": "Internet", "amount": 79, "dueDate": "2026-03-01", "category": "🌐 Internet", "status": "⏳ Pending"},
+    {"name": "Insurance", "amount": 120, "dueDate": "2026-03-05", "category": "💊 Insurance", "status": "⏳ Pending"},
+    {"name": "Rent", "amount": 1800, "dueDate": "2026-03-01", "category": "🏠 Rent", "status": "⏳ Pending"}
+  ]
+}

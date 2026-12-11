@@ -1,0 +1,59 @@
+{
+  "issues": [
+    {
+      "id": "MBJ-5",
+      "title": "Test: Gold Ring Video - VideoGenerating",
+      "description": "",
+      "status": "backlog",
+      "priority": 0,
+      "labels": [],
+      "assignee": "Unassigned",
+      "createdAt": null
+    },
+    {
+      "id": "MBJ-2",
+      "title": "Set up your teams",
+      "description": "",
+      "status": "todo",
+      "priority": 0,
+      "labels": [],
+      "assignee": "Unassigned",
+      "createdAt": null
+    },
+    {
+      "id": "MBJ-4",
+      "title": "Import your data",
+      "description": "",
+      "status": "todo",
+      "priority": 0,
+      "labels": [],
+      "assignee": "Unassigned",
+      "createdAt": null
+    },
+    {
+      "id": "MBJ-1",
+      "title": "Get familiar with Linear",
+      "description": "",
+      "status": "todo",
+      "priority": 0,
+      "labels": [],
+      "assignee": "Unassigned",
+      "createdAt": null
+    },
+    {
+      "id": "MBJ-3",
+      "title": "Connect your tools",
+      "description": "",
+      "status": "todo",
+      "priority": 0,
+      "labels": [],
+      "assignee": "Unassigned",
+      "createdAt": null
+    }
+  ],
+  "stats": {
+    "total": 5,
+    "open": 5,
+    "closed": 0
+  }
+}

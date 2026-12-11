@@ -1,0 +1,14 @@
+{
+  "steps": [
+    { "icon": "📸", "title": "Receive", "desc": "Get your image" },
+    { "icon": "📝", "title": "Text", "desc": "Auto-adjust length" },
+    { "icon": "🔊", "title": "TTS", "desc": "Generate voice" },
+    { "icon": "📤", "title": "Upload", "desc": "Save to R2" },
+    { "icon": "🎬", "title": "Generate", "desc": "AI creates video" },
+    { "icon": "🎧", "title": "Merge", "desc": "Video + TTS" },
+    { "icon": "⏳", "title": "Wait", "desc": "Processing..." },
+    { "icon": "💾", "title": "Save", "desc": "Download locally" },
+    { "icon": "📊", "title": "Publish", "desc": "Update dashboard" },
+    { "icon": "✅", "title": "Done", "desc": "Ready to share!" }
+  ]
+}

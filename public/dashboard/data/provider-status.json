@@ -1,0 +1,17 @@
+{
+  "activeProvider": "replicate",
+  "fal": {
+    "usable": false,
+    "reason": "fal.ai account locked/unavailable: User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing."
+  },
+  "replicate": {
+    "usable": true,
+    "reason": "Replicate auth OK (HTTP 200)"
+  },
+  "falLocked": true,
+  "lockReason": "fal.ai account locked/unavailable: User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing.",
+  "lastNotifiedAt": "2026-12-04T16:06:59.626Z",
+  "daysSinceNotification": 6,
+  "checkedAt": "2026-12-10T22:23:01.048Z",
+  "status": "degraded"
+}

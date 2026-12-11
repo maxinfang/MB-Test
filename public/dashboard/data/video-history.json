@@ -1,0 +1,84 @@
+{
+  "videos": [
+    {
+      "id": 3,
+      "name": "Gold ring with emeralds/rubies in burst animation",
+      "title": "Gold ring with emeralds/rubies in burst animation",
+      "url": "https://maxinfang.github.io/MB-Test/public/videos/rehosted-ring-burst-20260220.mp4",
+      "source": "replicate",
+      "created": "2026-02-20T15:42:00+11:00",
+      "status": "completed",
+      "dimensions": "1440x1440",
+      "duration": 5,
+      "description": "Gold ring with emeralds/rubies in burst animation",
+      "urlAlive": true,
+      "lastVerified": "2026-10-26T16:20:18.093Z",
+      "ephemeralUrl": "https://maxinfang.github.io/MB-Test/public/videos/rehosted-ring-burst-20260220.mp4",
+      "localPath": "/Users/maxinfang/.openclaw/workspace/video-input.mp4"
+    },
+    {
+      "id": 4,
+      "name": "Video 1771296210010",
+      "title": "Video 1771296210010",
+      "url": "https://pub-716a28b9cf35481cbe2440c3f842e42e.r2.dev/video-1771296210014.mp4",
+      "source": "replicate",
+      "created": "2026-02-17T02:43:33.913Z",
+      "status": "completed",
+      "dimensions": "",
+      "duration": 0,
+      "description": "Video generated",
+      "urlAlive": true,
+      "lastVerified": "2026-10-25T16:27:28.471Z"
+    },
+    {
+      "id": 5,
+      "name": "Video 1771296103185",
+      "title": "Video 1771296103185",
+      "url": "https://pub-716a28b9cf35481cbe2440c3f842e42e.r2.dev/video-1771296103188.mp4",
+      "source": "replicate",
+      "created": "2026-02-17T02:41:49.527Z",
+      "status": "completed",
+      "dimensions": "",
+      "duration": 0,
+      "description": "Video generated",
+      "urlAlive": true,
+      "lastVerified": "2026-10-25T16:27:28.557Z"
+    },
+    {
+      "id": 6,
+      "name": "Video 1771287432139",
+      "title": "Video 1771287432139",
+      "url": "https://pub-716a28b9cf35481cbe2440c3f842e42e.r2.dev/video-1771287432141.mp4",
+      "source": "replicate",
+      "created": "2026-02-17T00:17:15.642Z",
+      "status": "completed",
+      "dimensions": "",
+      "duration": 0,
+      "description": "Video generated",
+      "urlAlive": true,
+      "lastVerified": "2026-10-25T16:27:28.612Z"
+    },
+    {
+      "id": 7,
+      "name": "Video 1771279903243",
+      "title": "Video 1771279903243",
+      "url": "https://maxinfang.github.io/MB-Test/public/videos/rehosted-video-1792945362605-qsy4x.mp4",
+      "source": "replicate",
+      "created": "2026-02-16T22:11:43.244Z",
+      "status": "completed",
+      "dimensions": "",
+      "duration": 0,
+      "description": "Video generated",
+      "urlAlive": true,
+      "lastVerified": "2026-10-26T16:21:22.911Z",
+      "ephemeralUrl": "https://maxinfang.github.io/MB-Test/public/videos/rehosted-video-1792945362605-qsy4x.mp4",
+      "localPath": "/Users/maxinfang/.openclaw/workspace/downloads/video-y0tdst7eysrm.mp4"
+    }
+  ],
+  "stats": {
+    "total": 5,
+    "thisWeek": 0,
+    "lastVideo": "2026-02-20T15:42:00+11:00"
+  },
+  "maxVideos": 20
+}

@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Max's Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 24px;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        .glass-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 24px;
+            transition: all 0.3s ease;
+        }
+        
+        .glass-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+        }
+        
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: rgba(255, 255, 255, 0.4);
+            margin-bottom: 16px;
+        }
+        
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 14px;
+            margin-bottom: 24px;
+            overflow-x: auto;
+        }
+        
+        .tab-btn {
+            padding: 12px 24px;
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.6);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 10px;
+            white-space: nowrap;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            color: white;
+        }
+        
+        .tab-content { display: none; animation: fadeIn 0.3s; }
+        .tab-content.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+        
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        @media (max-width: 768px) {
+            .stats-bar { grid-template-columns: repeat(2, 1fr); }
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .stat-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .stat-label {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+            text-transform: uppercase;
+        }
+        
+        /* Ideas Tab Styles */
+        .ideas-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        
+        .ideas-stat {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .ideas-stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(90deg, #d4a853, #c17f59);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .ideas-stat-label {
+            font-size: 0.75rem;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .ideas-add-form {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .ideas-add-form input, .ideas-add-form select {
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        
+        .ideas-add-form input:focus, .ideas-add-form select:focus {
+            border-color: #d4a853;
+        }
+        
+        .ideas-add-form input {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .btn-primary {
+            padding: 12px 24px;
+            background: linear-gradient(135deg, #d4a853, #c17f59);
+            border: none;
+            border-radius: 10px;
+            color: #0a0a0b;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(212, 168, 83, 0.3);
+        }
+        
+        .idea-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .idea-card:hover {
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(4px);
+            border-color: rgba(212, 168, 83, 0.3);
+        }
+        
+        .priority-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .priority-high { background: #ef4444; box-shadow: 0 0 10px rgba(239, 68, 68, 0.5); }
+        .priority-medium { background: #eab308; box-shadow: 0 0 10px rgba(234, 179, 8, 0.5); }
+        .priority-low { background: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.5); }
+        
+        .idea-content {
+            flex: 1;
+        }
+        
+        .idea-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .idea-meta {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .project-tag {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+        
+        .tag-isabella { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
+        .tag-video { background: rgba(34, 197, 94, 0.2); color: #22c55e; }
+        .tag-general { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.6); }
+        
+        .tag-item {
+            padding: 3px 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+            font-size: 0.65rem;
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .status-select {
+            padding: 8px 14px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 0.75rem;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .status-todo { color: #facc15; }
+        .status-in-progress { color: #60a5fa; }
+        .status-done { color: #22c55e; }
+        .status-backlog { color: rgba(255, 255, 255, 0.5); }
+        
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: #22c55e;
+            margin-left: auto;
+        }
+        
+        .sync-badge.syncing {
+            background: rgba(212, 168, 83, 0.1);
+            border-color: rgba(212, 168, 83, 0.3);
+            color: #d4a853;
+        }
+        
+        .notion-link {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+            padding: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            text-decoration: none;
+            font-size: 0.85rem;
+        }
+        
+        .notion-link:hover {
+            color: #d4a853;
+        }
+        
+        .activity-item {
+            display: flex;
+            gap: 12px;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        /* Bills Styles */
+        .bill-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            transition: all 0.2s;
+        }
+        
+        .bill-item:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        .bill-item.urgent {
+            border-left: 3px solid #ef4444;
+            background: rgba(239,68,68,0.1);
+        }
+        
+        .bill-info {
+            flex: 1;
+        }
+        
+        .bill-name {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .bill-category {
+            font-size: 0.75rem;
+            color: rgba(255,255,255,0.5);
+        }
+        
+        .bill-amount {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #22c55e;
+            margin: 0 20px;
+        }
+        
+        .bill-due {
+            text-align: right;
+        }
+        
+        .bill-date {
+            font-size: 0.875rem;
+            color: rgba(255,255,255,0.7);
+        }
+        
+        .bill-status {
+            font-size: 0.75rem;
+            color: #eab308;
+        }
+        
+        .bill-status.text-red {
+            color: #ef4444;
+        }
+        
+        .activity-time {
+            color: rgba(255,255,255,0.4);
+            font-size: 0.75rem;
+            min-width: 60px;
+        }
+        
+        .skill-tag {
+            display: inline-block;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.15), rgba(123, 47, 247, 0.15));
+            color: #00d4ff;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            margin: 4px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+        }
+        
+        .link-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 14px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            margin-bottom: 10px;
+            text-decoration: none;
+            color: #fff;
+            transition: all 0.2s;
+        }
+        
+        .link-item:hover {
+            background: rgba(0, 0, 0, 0.4);
+            transform: translateX(4px);
+        }
+        
+        .heartbeat-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #22c55e;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('system', this)">⚙️ System</button>
+            <button class="tab-btn" onclick="switchTab('schedule', this)">📅 Schedule</button>
+            <button class="tab-btn" onclick="switchTab('business', this)">💼 Business</button>
+            <button class="tab-btn" onclick="switchTab('ideas', this)">💡 Ideas</button>
+            <button class="tab-btn" onclick="switchTab('bills', this)">💳 Bills</button>
+            <button class="tab-btn" onclick="switchTab('landlady', this)">🏠 Landlady</button>
+        </div>
+        
+        <!-- SYSTEM TAB -->
+        <div id="system" class="tab-content active">
+            <div class="stats-bar">
+                <div class="stat-box">
+                    <div class="stat-value">66</div>
+                    <div class="stat-label">Skills Ready</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">Active Nodes</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">●</div>
+                    <div class="stat-label" style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                        <span class="heartbeat-indicator"></span> Heartbeat
+                    </div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">99.8%</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+            </div>
+            
+            <div class="dashboard-grid">
+                <div class="glass-card">
+                    <div class="section-title">Key Skills</div>
+                    <div>
+                        <span class="skill-tag">mb-jewellery-video</span>
+                        <span class="skill-tag">video-generator</span>
+                        <span class="skill-tag">arden</span>
+                        <span class="skill-tag">vicky-editor</span>
+                        <span class="skill-tag">r2-upload</span>
+                        <span class="skill-tag">morning-builder</span>
+                        <span class="skill-tag">home-assistant</span>
+                        <span class="skill-tag">weather</span>
+                        <span class="skill-tag">things-mac</span>
+                        <span class="skill-tag">notion</span>
+                    </div>
+                </div>
+                
+                <div class="glass-card">
+                    <div class="section-title">Quick Links</div>
+                    <a href="https://max-dashboard-psi.vercel.app" target="_blank" class="link-item">
+                        <span>Dashboard</span>
+                        <span>→</span>
+                    </a>
+                    <a href="https://vercel.com/dashboard" target="_blank" class="link-item">
+                        <span>Vercel</span>
+                        <span>→</span>
+                    </a>
+                    <a href="https://console.cloudflare.com/" target="_blank" class="link-item">
+                        <span>Cloudflare</span>
+                        <span>→</span>
+                    </a>
+                </div>
+                
+                <div class="glass-card">
+                    <div class="section-title">Recent Activity</div>
+                    <div class="activity-item">
+                        <span class="activity-time">2:30 PM</span>
+                        <span>Video generated - gold bracelet</span>
+                    </div>
+                    <div class="activity-item">
+                        <span class="activity-time">1:15 PM</span>
+                        <span>Voice TTS created</span>
+                    </div>
+                    <div class="activity-item">
+                        <span class="activity-time">12:00 PM</span>
+                        <span>Ideas synced with Notion</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- SCHEDULE TAB -->
+        <div id="schedule" class="tab-content">
+            <div class="glass-card" style="margin-bottom: 20px;">
+                <div class="section-title">Scheduled Jobs</div>
+                <div id="scheduledJobs">Loading...</div>
+            </div>
+        </div>
+        
+        <!-- BUSINESS TAB -->
+        <div id="business" class="tab-content">
+            <div id="streakBadge" style="display: none; align-items: center; gap: 8px; margin-bottom: 20px; padding: 12px 20px; background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(234, 179, 8, 0.2)); border: 1px solid rgba(239, 68, 68, 0.3); border-radius: 16px; color: #f97316; font-weight: 700; font-size: 0.9rem;">
+                <span style="font-size: 1.2rem;">🔥</span> 
+                <span id="streakText">HOT STREAK: 0 VIDEOS RECENTLY</span>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat-box">
+                    <div class="stat-value" id="videoCount">0</div>
+                    <div class="stat-label">Videos Generated</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">2</div>
+                    <div class="stat-label">Active Projects</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">This Week</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">48</div>
+                    <div class="stat-label">Total</div>
+                </div>
+            </div>
+            
+            <!-- Video Provider Status Widget -->
+            <div class="glass-card" style="margin-bottom: 20px;">
+                <div class="section-title">⚙️ Video Provider Status</div>
+                <div class="queue-stats" style="display: flex; gap: 20px; justify-content: center; padding: 15px 0;">
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="providerStatusLabel" style="font-size: 28px; font-weight: bold; color: #f59e0b;">…</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">Status</div>
+                    </div>
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="providerActive" style="font-size: 28px; font-weight: bold; color: #3b82f6;">…</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">Active Provider</div>
+                    </div>
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="providerFalState" style="font-size: 28px; font-weight: bold; color: #22c55e;">…</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">fal.ai</div>
+                    </div>
+                </div>
+                <div id="providerStatusDetail" style="text-align: center; font-size: 13px; color: #6b7280;">Loading provider status...</div>
+            </div>
+
+            <!-- Video Queue Widget -->
+            <div class="glass-card" style="margin-bottom: 20px;">
+                <div class="section-title">🎬 Video Pipeline Queue</div>
+                <div class="queue-stats" style="display: flex; gap: 20px; justify-content: center; padding: 15px 0;">
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="queuePending" style="font-size: 28px; font-weight: bold; color: #f59e0b;">0</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">Pending</div>
+                    </div>
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="queueProcessing" style="font-size: 28px; font-weight: bold; color: #3b82f6;">0</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">Processing</div>
+                    </div>
+                    <div class="queue-item" style="text-align: center;">
+                        <div class="queue-count" id="queueCompleted" style="font-size: 28px; font-weight: bold; color: #22c55e;">0</div>
+                        <div class="queue-label" style="font-size: 12px; color: #9ca3af;">Completed</div>
+                    </div>
+                </div>
+                <div id="queueStatus" style="text-align: center; font-size: 13px; color: #6b7280;">Pipeline idle - waiting for new jobs</div>
+            </div>
+            
+            <div class="glass-card">
+                <div class="section-title">Recent Videos</div>
+                <div id="videoList">Loading...</div>
+            </div>
+        </div>
+        
+        <!-- IDEAS TAB -->
+        <div id="ideas" class="tab-content">
+            <!-- Stats -->
+            <div class="stats-bar">
+                <div class="stat-box">
+                    <div class="stat-value" id="totalIdeas" style="-webkit-text-fill-color: #d4a853;">0</div>
+                    <div class="stat-label">Total Ideas</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="-webkit-text-fill-color: #ef4444;">0</div>
+                    <div class="stat-label">High Priority</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="-webkit-text-fill-color: #60a5fa;">0</div>
+                    <div class="stat-label">In Progress</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" style="-webkit-text-fill-color: #22c55e;">0</div>
+                    <div class="stat-label">Completed</div>
+                </div>
+            </div>
+            
+            <!-- Add Form -->
+            <div class="glass-card" style="margin-bottom: 20px;">
+                <div class="section-title">Add New Idea</div>
+                <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px;">
+                    <input type="text" id="newIdeaTitle" placeholder="New idea..." style="flex: 1; min-width: 200px; padding: 12px 16px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff; outline: none;" />
+                    <select id="newIdeaProject" style="padding: 12px 16px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff;">
+                        <option value="Isabella & Co">Isabella & Co</option>
+                        <option value="MB Video Pipeline">MB Video Pipeline</option>
+                        <option value="General">General</option>
+                    </select>
+                    <select id="newIdeaPriority" style="padding: 12px 16px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; color: #fff;">
+                        <option value="High">High</option>
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                    </select>
+                    <button onclick="addNewIdea()" style="padding: 12px 24px; background: linear-gradient(135deg, #d4a853, #c17f59); border: none; border-radius: 10px; color: #0a0a0b; font-weight: 700; cursor: pointer; text-transform: uppercase; font-size: 0.8rem;">Add</button>
+                </div>
+            </div>
+            
+            <!-- Ideas List -->
+            <div class="glass-card">
+                <div class="section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Ideas List</span>
+                    <span id="syncStatus" style="font-size: 0.7rem; color: #22c55e;">● Synced</span>
+                </div>
+                <div id="ideasList" style="margin-top: 16px;"></div>
+            </div>
+            
+            <a href="https://www.notion.so/ed3ca0c5f332437c8fb4e6130c77465b" target="_blank" style="display: flex; justify-content: center; margin-top: 20px; padding: 12px; color: rgba(255,255,255,0.5); text-decoration: none; font-size: 0.85rem;">
+                📝 Open in Notion →
+            </a>
+        </div>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Backlog">Backlog</option>
+                </select>
+                <button class="btn-primary" onclick="addNewIdea()">Add</button>
+                <div class="sync-badge" id="syncBadge">
+                    <span>●</span>
+                    <span id="syncStatus">Synced</span>
+                </div>
+            </div>
+            
+            <div id="ideasList" style="margin-bottom: 20px;">
+                <div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">
+                    Loading ideas...
+                </div>
+            </div>
+            
+            <a href="https://www.notion.so/ed3ca0c5f332437c8fb4e6130c77465b" target="_blank" class="notion-link">
+                📝 Open in Notion →
+            </a>
+        </div>
+    </div>
+    
+    <!-- BILLS TAB -->
+    <div id="bills" class="tab-content">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">💳 Bills</h2>
+            <button onclick="addBill()" class="px-4 py-2 bg-yellow-500 hover:bg-yellow-600 rounded-lg text-black font-semibold">+ Add Bill</button>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="stat-value" id="billsTotal" style="-webkit-text-fill-color: #22c55e;">$0</div>
+                <div class="stat-label">Total</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="billsPending" style="-webkit-text-fill-color: #eab308;">0</div>
+                <div class="stat-label">Pending</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="billsOverdue" style="-webkit-text-fill-color: #ef4444;">0</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+        </div>
+        
+        <!-- Bills List -->
+        <div id="billsList" class="activity-list">
+            <div class="activity-item"><span>Loading bills...</span></div>
+        </div>
+    </div>
+    
+    <!-- LANDLADY TAB -->
+    <div id="landlady" class="tab-content">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">🏠 Landlady - 租金管理</h2>
+        </div>
+        
+        <!-- Stats -->
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="stat-value" id="landladyTotal" style="-webkit-text-fill-color: #22c55e;">8</div>
+                <div class="stat-label">租客</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="landladyPaid" style="-webkit-text-fill-color: #22c55e;">7</div>
+                <div class="stat-label">已付</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="landladyPending" style="-webkit-text-fill-color: #eab308;">1</div>
+                <div class="stat-label">待付</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="landladyOverdue" style="-webkit-text-fill-color: #ef4444;">1</div>
+                <div class="stat-label">逾期</div>
+            </div>
+        </div>
+        
+        <!-- Rent Status Table -->
+        <div class="glass-card mt-6">
+            <div class="section-title">租金状态</div>
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-gray-400 border-b border-gray-700">
+                        <th class="pb-3">房间</th>
+                        <th class="pb-3">本次日期</th>
+                        <th class="pb-3">本次</th>
+                        <th class="pb-3">下次日期</th>
+                        <th class="pb-3">下次</th>
+                    </tr>
+                </thead>
+                <tbody id="landladyList">
+                    <tr><td colspan="6" class="py-4 text-gray-400">Loading...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Base prefix helper for data files (directory-relative)
+        function dataUrl(name) {
+            const base = new URL('.', window.location.href).pathname;
+            return base + 'data/' + name;
+        }
+
+        // Tab switching
+        function switchTab(tabId, btnElement) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if (btnElement) {
+                btnElement.classList.add('active');
+            }
+            
+            if (tabId === 'ideas') {
+                fetchIdeas();
+            }
+            if (tabId === 'landlady') {
+                fetchLandlady();
+            }
+        }
+        
+        // Load scheduled jobs
+        fetch(dataUrl('heartbeat.json'))
+            .then(r => r.json())
+            .then(data => {
+                document.getElementById('scheduledJobs').innerHTML = `
+                    <div class="activity-item">
+                        <span class="activity-time">3:05 AM</span>
+                        <span>Morning Builder - Daily automation</span>
+                    </div>
+                `;
+            })
+            .catch(() => {
+                document.getElementById('scheduledJobs').innerHTML = `
+                    <div class="activity-item">
+                        <span class="activity-time">3:05 AM</span>
+                        <span>Morning Builder - Daily automation</span>
+                    </div>
+                `;
+            });
+        
+        // Load video provider status (fal.ai vs Replicate fallback)
+        fetch(dataUrl('provider-status.json'))
+            .then(r => r.json())
+            .then(d => {
+                const degraded = d.status === 'degraded';
+                const statusLabel = document.getElementById('providerStatusLabel');
+                const active = document.getElementById('providerActive');
+                const falState = document.getElementById('providerFalState');
+                const detail = document.getElementById('providerStatusDetail');
+
+                statusLabel.textContent = (d.status || 'unknown').toUpperCase();
+                statusLabel.style.color = degraded ? '#f59e0b' : (d.status === 'ok' ? '#22c55e' : '#6b7280');
+
+                active.textContent = (d.activeProvider || 'unknown').toUpperCase();
+                active.style.color = d.activeProvider === 'fal' ? '#22c55e' : '#3b82f6';
+
+                falState.textContent = d.fal && d.fal.usable ? 'OK' : 'LOCKED';
+                falState.style.color = d.fal && d.fal.usable ? '#22c55e' : '#ef4444';
+
+                let msg = '';
+                if (degraded) {
+                    msg = 'Running on the Replicate fallback — fal.ai is not usable.';
+                    if (d.falLocked) {
+                        msg += ' Top up fal.ai at fal.ai/dashboard/billing to restore it.';
+                    }
+                } else if (d.status === 'ok') {
+                    msg = 'fal.ai is live — videos render on fal.ai.';
+                } else {
+                    msg = 'Provider status unavailable.';
+                }
+                if (d.lockReason) {
+                    msg += ' (' + d.lockReason + ')';
+                }
+                detail.textContent = msg;
+            })
+            .catch(() => {
+                document.getElementById('providerStatusLabel').textContent = 'N/A';
+                document.getElementById('providerActive').textContent = 'N/A';
+                document.getElementById('providerFalState').textContent = 'N/A';
+                document.getElementById('providerStatusDetail').textContent = 'Provider status unavailable';
+            });
+
+        // Load video history
+        fetch(dataUrl('video-history.json'))
+            .then(r => r.json())
+            .then(data => {
+                const videos = data.videos || [];
+                document.getElementById('videoCount').textContent = videos.length;
+                document.getElementById('videoList').innerHTML = videos.slice(0, 5).map(v => `
+                    <div class="activity-item">
+                        <span class="activity-time">${new Date(v.created).toLocaleTimeString()}</span>
+                        <span>${v.title || 'Video generated'}</span>
+                    </div>
+                `).join('') || '<div class="activity-item"><span>No videos yet</span></div>';
+                
+                // Update Video Queue Widget
+                updateVideoQueue(videos);
+            })
+            .catch(() => {
+                document.getElementById('videoList').innerHTML = '<div class="activity-item"><span>No videos yet</span></div>';
+            });
+        
+        // Video Queue Widget Update Function
+        function updateVideoQueue(videos) {
+            const now = new Date();
+            const oneHourAgo = new Date(now.getTime() - (60 * 60 * 1000));
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            
+            // Count videos by status and today's date
+            const todayVideos = videos.filter(v => new Date(v.created) >= today);
+            const completedToday = todayVideos.filter(v => v.status === 'completed').length;
+            
+            // Streak check
+            const recentVideos = videos.filter(v => new Date(v.created) >= oneHourAgo).length;
+            const streakBadge = document.getElementById('streakBadge');
+            if (recentVideos >= 3) {
+                streakBadge.style.display = 'flex';
+                document.getElementById('streakText').textContent = `HOT STREAK: ${recentVideos} VIDEOS IN LAST HOUR!`;
+            } else if (completedToday >= 5) {
+                streakBadge.style.display = 'flex';
+                streakBadge.style.background = 'linear-gradient(90deg, rgba(34, 197, 94, 0.2), rgba(59, 130, 246, 0.2))';
+                streakBadge.style.borderColor = 'rgba(34, 197, 94, 0.3)';
+                streakBadge.style.color = '#4ade80';
+                document.getElementById('streakText').textContent = `PRODUCTIVE DAY: ${completedToday} VIDEOS COMPLETED!`;
+            } else {
+                streakBadge.style.display = 'none';
+            }
+
+            // Simulated queue state (in real app, would come from n8n/webhook)
+            const pending = Math.max(0, 3 - completedToday); // Assume 3 per day target
+            const processing = completedToday >= 3 ? 0 : 0; // Would track real-time
+            const completed = completedToday;
+            
+            document.getElementById('queuePending').textContent = pending;
+            document.getElementById('queueProcessing').textContent = processing;
+            document.getElementById('queueCompleted').textContent = completed;
+            
+            // Update status message
+            const statusEl = document.getElementById('queueStatus');
+            if (completed > 0) {
+                statusEl.innerHTML = `✅ ${completed} video${completed > 1 ? 's' : ''} completed today`;
+            } else {
+                statusEl.innerHTML = '📭 No videos generated today yet';
+            }
+        }
+        
+        // ==================== IDEAS TAB ====================
+        // Use Vercel API proxy to avoid CORS issues with Notion API
+        const API_URL = '/api/ideas';
+        
+        let allIdeas = [];
+        
+        async function fetchIdeas() {
+            setSyncing(true);
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'GET',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    signal: AbortSignal.timeout(10000)
+                });
+                
+                if (!response.ok) {
+                    throw new Error('API Error: ' + response.status);
+                }
+                
+                const data = await response.json();
+                
+                if (!data.results) {
+                    throw new Error('Invalid response format');
+                }
+                
+                allIdeas = data.results.map(parseNotionPage);
+                renderIdeas();
+                updateIdeasStats();
+            } catch (error) {
+                console.warn('API fetch failed, falling back to dataUrl("ideas.json"):', error);
+                try {
+                    const fallbackRes = await fetch(dataUrl('ideas.json'), {
+                        signal: AbortSignal.timeout(10000)
+                    });
+                    if (!fallbackRes.ok) throw new Error('Fallback HTTP ' + fallbackRes.status);
+                    const fallbackData = await fallbackRes.json();
+                    
+                    // Shape: { high:[], medium:[], low:[{text,done}], done:[{text,done}], lastUpdate }
+                    // Render each entry as an idea card consistent with renderIdeas()
+                    const parsed = [];
+                    const mapBucket = (items, priority) => {
+                        if (!Array.isArray(items)) return;
+                        for (const item of items) {
+                            parsed.push({
+                                id: Math.random().toString(36).substring(2),
+                                title: item.text || 'Untitled',
+                                status: item.done ? 'Done' : 'Todo',
+                                priority: priority,
+                                project: 'General',
+                                tags: [],
+                                date: ''
+                            });
+                        }
+                    };
+                    mapBucket(fallbackData.high, 'High');
+                    mapBucket(fallbackData.medium, 'Medium');
+                    mapBucket(fallbackData.low, 'Low');
+                    mapBucket(fallbackData.done, 'Done');
+                    
+                    allIdeas = parsed;
+                    renderIdeas();
+                    updateIdeasStats();
+                    
+                    // Disable Add button and status controls / new-idea input row
+                    const addBtn = document.querySelector('.ideas-add-form button') || document.querySelector('button[onclick="addNewIdea()"]');
+                    if (addBtn) { addBtn.disabled = true; addBtn.style.opacity = '0.5'; addBtn.style.cursor = 'not-allowed'; }
+                    const addInput = document.getElementById('newIdeaTitle');
+                    if (addInput) { addInput.disabled = true; addInput.placeholder = 'Static mode (read-only)'; }
+                    document.querySelectorAll('.status-select').forEach(sel => { sel.disabled = true; });
+                } catch (fallbackErr) {
+                    console.error('Error fetching fallback ideas:', fallbackErr);
+                    document.getElementById('ideasList').innerHTML = 
+                        '<div style="text-align: center; padding: 40px; color: #ef4444;">Error loading ideas: ' + error.message + '</div>';
+                }
+            }
+            
+            setSyncing(false);
+        }
+        
+        function parseNotionPage(page) {
+            const props = page.properties || {};
+            return {
+                id: page.id,
+                title: props.Name?.title?.[0]?.text?.content || props.Name?.title?.[0]?.plain_text || 'Untitled',
+                status: props.Status?.select?.name || 'Todo',
+                priority: props.Priority?.select?.name || 'Medium',
+                project: props.Project?.select?.name || 'General',
+                tags: props.Tags?.multi_select?.map(t => t.name) || [],
+                date: props.Date?.date?.start || ''
+            };
+        }
+        
+        function renderIdeas() {
+            const list = document.getElementById('ideasList');
+            
+            if (allIdeas.length === 0) {
+                list.innerHTML = '<div style="text-align: center; padding: 40px; color: rgba(255,255,255,0.5);">No ideas yet. Add one above!</div>';
+                return;
+            }
+            
+            list.innerHTML = allIdeas.map(idea => `
+                <div class="idea-card">
+                    <div class="priority-dot priority-${idea.priority.toLowerCase()}"></div>
+                    <div class="idea-content">
+                        <div class="idea-title">${idea.title}</div>
+                        <div class="idea-meta">
+                            <span class="project-tag tag-${getProjectClass(idea.project)}">${idea.project}</span>
+                            ${idea.tags.map(t => `<span class="tag-item">${t}</span>`).join('')}
+                        </div>
+                    </div>
+                    <select class="status-select status-${idea.status.toLowerCase().replace(' ', '-')}" 
+                            onchange="updateStatus('${idea.id}', this.value)">
+                        <option value="Todo" ${idea.status === 'Todo' ? 'selected' : ''}>Todo</option>
+                        <option value="In Progress" ${idea.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                        <option value="Done" ${idea.status === 'Done' ? 'selected' : ''}>Done</option>
+                        <option value="Backlog" ${idea.status === 'Backlog' ? 'selected' : ''}>Backlog</option>
+                    </select>
+                </div>
+            `).join('');
+        }
+        
+        function getProjectClass(project) {
+            if (project === 'Isabella & Co') return 'isabella';
+            if (project === 'MB Video Pipeline') return 'video';
+            return 'general';
+        }
+        
+        function updateIdeasStats() {
+            document.getElementById('totalIdeas').textContent = allIdeas.length;
+            
+            // Update the stat values directly in the stats-bar
+            const statBoxes = document.querySelectorAll('#ideas .stat-box .stat-value');
+            if (statBoxes.length >= 4) {
+                statBoxes[0].textContent = allIdeas.length;
+                statBoxes[1].textContent = allIdeas.filter(i => i.priority === 'High').length;
+                statBoxes[2].textContent = allIdeas.filter(i => i.status === 'In Progress').length;
+                statBoxes[3].textContent = allIdeas.filter(i => i.status === 'Done').length;
+            }
+        }
+        
+        function setSyncing(syncing) {
+            const status = document.getElementById('syncStatus');
+            
+            if (syncing) {
+                status.style.color = '#d4a853';
+                status.textContent = '● Syncing...';
+            } else {
+                status.style.color = '#22c55e';
+                status.textContent = '● Synced';
+            }
+        }
+        
+        async function updateStatus(pageId, newStatus) {
+            setSyncing(true);
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'updateStatus',
+                        pageId: pageId,
+                        properties: {
+                            Status: { select: { name: newStatus } }
+                        }
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Update failed');
+                
+                const idea = allIdeas.find(i => i.id === pageId);
+                if (idea) idea.status = newStatus;
+                updateIdeasStats();
+            } catch (error) {
+                console.error('Error updating status:', error);
+                alert('Failed to update: ' + error.message);
+            }
+            
+            setSyncing(false);
+        }
+        
+        async function addNewIdea() {
+            const title = document.getElementById('newIdeaTitle').value.trim();
+            const project = document.getElementById('newIdeaProject').value;
+            const priority = document.getElementById('newIdeaPriority').value;
+            const status = document.getElementById('newIdeaStatus').value;
+            
+            if (!title) {
+                alert('Please enter a title');
+                return;
+            }
+            
+            setSyncing(true);
+            
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        action: 'create',
+                        title: title,
+                        project: project,
+                        priority: priority,
+                        status: status,
+                        date: new Date().toISOString().split('T')[0]
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Create failed');
+                
+                document.getElementById('newIdeaTitle').value = '';
+                await fetchIdeas();
+            } catch (error) {
+                console.error('Error adding idea:', error);
+                alert('Failed to add idea: ' + error.message);
+            }
+            
+            setSyncing(false);
+        }
+        
+        // Auto-refresh ideas every 30 seconds when on Ideas tab
+        setInterval(() => {
+            if (document.getElementById('ideas').classList.contains('active')) {
+                fetchIdeas();
+            }
+        }, 30000);
+        
+        // ==================== BILLS TAB ====================
+        const BILLS_API = '/api/bills';
+        
+        async function fetchBills() {
+            try {
+                const response = await fetch(BILLS_API, { signal: AbortSignal.timeout(10000) });
+                if (!response.ok) throw new Error('API HTTP ' + response.status);
+                const data = await response.json();
+                renderBills(data.bills || []);
+            } catch (error) {
+                console.warn('Bills API failed, falling back to dataUrl("bills.json"):', error);
+                try {
+                    const fallbackRes = await fetch(dataUrl('bills.json'), { signal: AbortSignal.timeout(10000) });
+                    if (!fallbackRes.ok) throw new Error('Fallback HTTP ' + fallbackRes.status);
+                    const fallbackData = await fallbackRes.json();
+                    renderBills(fallbackData.bills || []);
+                } catch (fallbackErr) {
+                    console.error('Error fetching fallback bills:', fallbackErr);
+                    const container = document.getElementById('billsList');
+                    if (container) {
+                        container.innerHTML = '<div class="activity-item"><span>Error loading bills</span></div>';
+                    }
+                }
+            }
+        }
+        
+        // Landlady data - fetch from API
+        const LANDLADY_API = '/api/landlady';
+        
+        async function fetchLandlady() {
+            const list = document.getElementById('landladyList');
+            if (!list) return;
+            
+            list.innerHTML = '<tr><td colspan="5" class="py-4 text-gray-400">Loading from Notion...</td></tr>';
+            
+            try {
+                const response = await fetch(LANDLADY_API);
+                const data = await response.json();
+                
+                if (!data.tenants || data.tenants.length === 0) {
+                    throw new Error('No data');
+                }
+                
+                renderLandlady(data.tenants);
+            } catch (error) {
+                console.error('Error fetching landlady data:', error);
+                // Fallback to hardcoded
+                const fallback = [
+                    {房间: "Arthur 1", 本次: "已付", 本次日期: "2/12", 下次: "待付", 下次日期: "3/12"},
+                    {房间: "Arthur 2", 本次: "部分", 本次日期: "2/12", 下次: "待付", 下次日期: "3/12"},
+                    {房间: "Cook 1", 本次: "已付", 本次日期: "2/16", 下次: "待付", 下次日期: "3/16"},
+                    {房间: "Cook 2", 本次: "已付", 本次日期: "2/1", 下次: "待付", 下次日期: "3/1"},
+                    {房间: "Cook 3", 本次: "已付", 本次日期: "2/12", 下次: "待付", 下次日期: "3/12"},
+                    {房间: "Cook 4", 本次: "已付", 本次日期: "2/1", 下次: "待付", 下次日期: "3/1"},
+                    {房间: "Cook 5", 本次: "已付", 本次日期: "2/19", 下次: "待付", 下次日期: "3/19"},
+                    {房间: "Cook 6", 本次: "已付", 本次日期: "2/7", 下次: "待付", 下次日期: "3/7"}
+                ];
+                renderLandlady(fallback);
+            }
+        }
+        
+        function renderLandlady(tenants) {
+            const list = document.getElementById('landladyList');
+            if (!list) return;
+            
+            // Calculate stats
+            const total = tenants.length;
+            const paid = tenants.filter(t => t.本次 === '已付').length;
+            const pending = tenants.filter(t => t.本次 === '部分' || t.本次 === '未付').length;
+            const overdue = tenants.filter(t => t.下次 === '已过期').length;
+            
+            document.getElementById('landladyTotal').textContent = total;
+            document.getElementById('landladyPaid').textContent = paid;
+            document.getElementById('landladyPending').textContent = pending;
+            document.getElementById('landladyOverdue').textContent = overdue;
+            
+            list.innerHTML = tenants.map(tenant => {
+                const isOverdue = tenant.下次 === '已过期';
+                const bgClass = isOverdue ? 'bg-red-900/30' : '';
+                
+                return `
+                <tr class="border-b border-gray-800 ${bgClass}">
+                    <td class="py-3 font-medium">${tenant.房间}</td>
+                    <td class="py-3 text-gray-400">${tenant.本次日期}</td>
+                    <td class="py-3">${tenant.本次}</td>
+                    <td class="py-3 text-gray-400">${tenant.下次日期}</td>
+                    <td class="py-3 ${isOverdue ? 'text-red-400 font-bold' : ''}">${tenant.下次}</td>
+                </tr>
+                `;
+            }).join('');
+        }
+        
+        // Old hardcoded data - kept as fallback
+        
+        function renderBills(bills) {
+            const container = document.getElementById('billsList');
+            if (!container) return;
+            
+            // Calculate stats
+            const total = bills.reduce((sum, b) => sum + b.amount, 0);
+            const pending = bills.filter(b => b.status === '⏳ Pending').length;
+            const overdue = bills.filter(b => b.status === '⚠️ Overdue').length;
+            
+            // Update stats
+            document.getElementById('billsTotal').textContent = '$' + total.toLocaleString();
+            document.getElementById('billsPending').textContent = pending;
+            document.getElementById('billsOverdue').textContent = overdue;
+            
+            // Sort by due date
+            const sorted = [...bills].sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            
+            // Render list
+            container.innerHTML = sorted.map(bill => {
+                const daysUntil = Math.ceil((new Date(bill.dueDate) - new Date()) / (1000 * 60 * 60 * 24));
+                const isUrgent = daysUntil <= 3 && bill.status === '⏳ Pending';
+                
+                return `
+                <div class="bill-item ${isUrgent ? 'urgent' : ''}">
+                    <div class="bill-info">
+                        <div class="bill-name">${bill.name}</div>
+                        <div class="bill-category">${bill.category}</div>
+                    </div>
+                    <div class="bill-amount">$${bill.amount}</div>
+                    <div class="bill-due">
+                        <div class="bill-date">${new Date(bill.dueDate).toLocaleDateString('en-AU')}</div>
+                        <div class="bill-status ${bill.status === '⚠️ Overdue' ? 'text-red' : ''}">${bill.status}</div>
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+        
+        // Load bills when tab is switched
+        const originalSwitchTab = switchTab;
+        switchTab = function(tabId, btnElement) {
+            originalSwitchTab(tabId, btnElement);
+            if (tabId === 'bills') {
+                fetchBills();
+            }
+        };
+    </script>
+</body>
+</html>

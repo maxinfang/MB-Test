@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "theme": "dark",
+  "tabs": [
+    {
+      "id": "overview",
+      "title": "📊 Overview",
+      "widgets": ["stats-bar", "weather", "agent-status", "activity-feed"]
+    },
+    {
+      "id": "business",
+      "title": "💎 Business",
+      "widgets": ["video-stats", "pipeline-status", "video-list"]
+    },
+    {
+      "id": "system",
+      "title": "⚙️ System",
+      "widgets": ["skills-list", "memory-status", "gateway-status"]
+    },
+    {
+      "id": "schedule",
+      "title": "📅 Schedule",
+      "widgets": ["cron-jobs", "heartbeat-status"]
+    },
+    {
+      "id": "tools",
+      "title": "🔗 Tools",
+      "widgets": ["links", "deployed-sites"]
+    }
+  ],
+  "widgets": {
+    "stats-bar": {
+      "items": [
+        {"label": "Videos Made", "key": "videos"},
+        {"label": "Skills", "key": "skills"},
+        {"label": "Active Cron", "key": "cron"},
+        {"label": "Sessions", "key": "sessions"}
+      ]
+    },
+    "heartbeat-status": {
+      "dataSource": "data/heartbeat.json"
+    },
+    "pipeline-status": {
+      "dataSource": "data/pipeline.json",
+      "name": "Video Pipeline"
+    },
+    "video-list": {
+      "limit": 10
+    }
+  }
+}

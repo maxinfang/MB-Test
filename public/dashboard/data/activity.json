@@ -1,0 +1,34 @@
+{
+  "activity": [
+    {
+      "ts": "2026-02-17T10:44:00+11:00",
+      "type": "skill_list",
+      "title": "Skills: 14 installed"
+    },
+    {
+      "ts": "2026-02-17T10:30:00+11:00",
+      "type": "video_created",
+      "title": "Video: backyard photo, 5s zoom"
+    },
+    {
+      "ts": "2026-02-17T10:23:00+11:00",
+      "type": "dashboard_deployed",
+      "title": "Dashboard deployed to Vercel"
+    },
+    {
+      "ts": "2026-02-17T10:11:00+11:00",
+      "type": "video_created",
+      "title": "Video: backyard photo, 5s zoom"
+    },
+    {
+      "ts": "2026-02-17T10:02:00+11:00",
+      "type": "video_created",
+      "title": "Video: backyard photo, 5s zoom"
+    },
+    {
+      "ts": "2026-02-17T09:00:00+11:00",
+      "type": "heartbeat",
+      "title": "Heartbeat check: weather + memory"
+    }
+  ]
+}
