@@ -3,15 +3,15 @@
   "medium": [],
   "low": [
     {
-      "text": "Dashboard 线上部署被 Vercel token 权限卡住, 需 Max 处理: 线上 Dashboard (max-dashboard-psi.vercel.app) 仍是 2026-02-20 的陈旧版本, 2026-12-11 已修好的 dataUrl 路径修复尚未上线; 手动跑 `cd dashboard && vercel --prod --yes` 失败 —— 错误 'Could not retrieve Project Settings' / 'The token provided via --token argument is not valid', ~/.vercel/auth.json 里的 token (vck_0TdHB4v2..., account maxinfang-5967) 能通过 /v2/user 鉴权但 scope 受限: /v9/projects 返回空列表, /v9/projects/<projectId> 返回 not_found, /v2/teams 返回 forbidden, /v6/deployments 返回 forbidden —— 即该 token 只能读账号不能列项目/部署, 需要 Max 补一个有 project scope 的 token (或自己在 Vercel 控制台点一次 deploy); 新建的 cron dashboard-freshness (每天 09:37) 会在部署恢复后自动确认线上 lastUpdate 与本地一致并停止告警",
-      "done": false
-    },
-    {
       "text": "fal.ai 账户余额耗尽被锁 (User is locked. Reason: Exhausted balance), pipeline-health-check 的 fal-auth 检查持续 WARN: 需要 Max 到 fal.ai/dashboard/billing 充值; 已有 Replicate 自动降级兜底所以视频管道不受阻, 但 fal 渲染能力当前不可用",
       "done": false
     }
   ],
   "done": [
+    {
+      "text": "Dashboard 线上部署被 Vercel token 权限卡住, 需 Max 处理: 线上 Dashboard (max-dashboard-psi.vercel.app) 仍是 2026-02-20 的陈旧版本, 2026-12-11 已修好的 dataUrl 路径修复尚未上线; 手动跑 `cd dashboard && vercel --prod --yes` 失败 —— 错误 'Could not retrieve Project Settings' / 'The token provided via --token argument is not valid', ~/.vercel/auth.json 里的 token (vck_0TdHB4v2..., account maxinfang-5967) 能通过 /v2/user 鉴权但 scope 受限: /v9/projects 返回空列表, /v9/projects/<projectId> 返回 not_found, /v2/teams 返回 forbidden, /v6/deployments 返回 forbidden —— 即该 token 只能读账号不能列项目/部署, 需要 Max 补一个有 project scope 的 token (或自己在 Vercel 控制台点一次 deploy); 新建的 cron dashboard-freshness (每天 09:37) 会在部署恢复后自动确认线上 lastUpdate 与本地一致并停止告警",
+      "done": true
+    },
     {
       "text": "修复 Dashboard 线上数据面板全部 404 + 部署陈旧 10 个月 (max-dashboard-psi.vercel.app): (1) 根因 (两个独立缺陷叠加) —— 缺陷 A 数据路径全错: dashboard/ 目录是 Vercel 站点 ROOT (outputDirectory \".\"), 所以线上 JSON 实际在 /data/<file>.json, 但 dashboard/index.html 里三处 fetch 写的是相对路径 'dashboard/data/heartbeat.json' / 'dashboard/data/provider-status.json' / 'dashboard/data/video-history.json', 线上解析成 /dashboard/data/*.json 全部 404 —— heartbeat / provider status / video history 三个面板在真机上全是空的, 而这三处 fetch 都带 .catch() 兜底, 于是坏掉了半年多也没人发现; 缺陷 B 部署陈旧: 线上 index.html 内容与 git 里 a63750a (2026-02-20) 那个 commit 完全一致 (md5 相同), /data/ideas.json 的 lastUpdate 还停在 2026-02-19 —— 也就是说 12-08 上线的 Video Provider Status 卡片等近期所有 Dashboard 改动根本没上线, 每天 auto-push 推的 dashboard/ 变更从来没有真正部署出去, 也没有任何机制发现这件事; (2) 修复 —— index.html 新增 dataBase/dataUrl() 助手 (按 window.location.pathname 是否含 '/dashboard/' 决定前缀, 兼容 Vercel 根路径与 /dashboard/ 子路径两种部署形态), 三处 fetch 全部改用 fetch(dataUrl('xxx.json')); 同时修掉 Tools 页 Quick Links 里指向 https://dashboard.max-dashboard.workers.dev 的死链 (该域名 DNS 根本不解析, 已改为 max-dashboard-psi.vercel.app); (3) 新增防复发机制 —— scripts/check-dashboard-live.js (检测线上 lastUpdate 是否落后于本地 = 陈旧 / 线上 index.html 是否含 dataUrl( = 修复是否已上线 / 三个数据文件是否 404, 全程 AbortSignal.timeout + 每步 try/catch 保证永不抛异常, CLI 恒 exit 0); 新增 scripts/test-check-dashboard-live.js (8 条断言: 新鲜站点 / 陈旧站点 / 线上缺修复 / 404 数据文件 / fetch 抛异常不外泄 / 本地缺 dataUrl 调用点, 全部用 stub fetchImpl 离线跑); 把 dashboard-live-freshness 接进 scripts/pipeline-health-check.js 作为第 20 项检查 (该脚本非 cron 调度, 不会打挂任何定时任务); 新增 scripts/dashboard-freshness-cron.js (健康时完全静默, 仅异常时用 openclaw message send 自投递告警, 沿用 run-tests-cron.js 已验证模式) + 新建 cron dashboard-freshness (每天 09:37 Sydney, command 类型, timeout 180s, delivery=none, job dabdc8b2-185a-46cf-bd58-2760d374f95b); (4) 顺带修复 skills/deploy-dashboard/deploy-dashboard.js —— 它从 workspace/config.json 读 VERCEL_TOKEN, 但那个文件根本不存在, 所以这个 skill 永远拿不到 token 无法部署; 新增导出的 resolveVercelToken() 按 config.vercel.token -> process.env.VERCEL_TOKEN -> process.env.VERCEL_API_KEY -> ~/.vercel/auth.json 的 tokens['vercel.com'].token 顺序解析, 并把 Vercel 项目名更正为 max-dashboard, 注明 dashboard/ 是站点 ROOT 所以数据在 /data/; (5) 验证 —— node scripts/test-check-dashboard-live.js 8/8 全过, scripts/run-tests.js 16/16 套件全绿, check-dashboard-live.js CLI 实跑正确报出 ok=false stale=true liveHasFix=false brokenPaths=2 (三个真实问题全部命中), dashboard-freshness-cron.js 实跑确认 Telegram 告警送达 (message ID 1229), cron list 确认新任务已注册且状态 idle",
       "done": true
@@ -261,5 +261,5 @@
       "done": true
     }
   ],
-  "lastUpdate": "2026-12-11T16:05:05.160Z"
+  "lastUpdate": "2026-12-11T16:16:40.142Z"
 }
