@@ -9,6 +9,10 @@
   ],
   "done": [
     {
+      "text": "修复 Dashboard 新鲜度检查每天必报的假告警 (stale deploy) + 让线上 Dashboard 当天就上线: (1) 根因 —— 本地 dashboard/data/ideas.json 的 lastUpdate 每天 03:05 被 scripts/sync-ideas-dashboard.js 重写, 但线上 GitHub Pages 只在每天 09:30 由 scripts/publish-dashboard-pages.js 发布一次, 于是每天 03:05~09:30 这 6.5 小时里本地必然比线上新, scripts/check-dashboard-live.js 的 stale 判定 (local > live) 每天必报 'stale deploy' —— 表现为 pipeline-health-check 第 20 项 dashboard-live-freshness 长期 FAIL (今天实跑 18/20 通过 1 FAIL), 以及 dashboard-freshness-cron 的 Telegram 假告警; 这个假 FAIL 会把真实故障淹没成背景噪音 (同 fal 锁一样的病根: 唯一信号退化成噪音); (2) 修复 (脚本层, OpenCode 跑) —— publish-dashboard-pages.js 新增 buildPublishState/writePublishState (原子写: 临时文件 + renameSync) 落 memory/dashboard-publish-state.json, 记录 {publishedAt, publishedLastUpdate, commit, liveUrl, verified, lastError}, 并导出 buildFileList/pagesBaseFor/verifyDeployment/publishDashboardPages/buildPublishState/readPublishState/writePublishState 便于离线测试; check-dashboard-live.js 的 stale 判定改为 publish-aware —— 读 state 文件, 有 publishedLastUpdate 时以 '线上必须等于最后一次发布的值' 为准 (stalenessMode='publish'), 没有 state 文件才回退到原来的 local-vs-live 比较 (stalenessMode='local'), 并新增返回字段 publishState/expectedLastUpdate/stalenessMode; (3) 补漏 —— publish 抛异常时也写 state (保留上一个 publishedLastUpdate, 写 verified:false + lastError), 否则发布失败会因为 state 文件没被触碰而让检查静默变绿, 故障被彻底掩盖; check-dashboard-live.js 里 lastError 存在即判定 stale, detail 里写明 'last publish attempt failed: ...'; (4) 修复 (调度层) —— 新建 cron dashboard-publish-morning (每天 03:20 Australia/Sydney, command 类型: node scripts/publish-dashboard-pages.js, cwd=workspace, timeout 420s, delivery=none), 排在 03:05 早报同步之后, 让线上 Dashboard 当天早上就上线, 不再要等到 09:30; 原来的 dashboard-publish (09:30) 保留, 继续覆盖 09:23 provider-status-sync 之后的内容; (5) 验证 —— scripts/test-check-dashboard-live.js 从 8 条加到 13 条 (新增: state 存在且线上等于 publishedLastUpdate 时即便本地更新也不判 stale = 回归用例 / 线上与 publishedLastUpdate 不符则 stale / 无 state 回退 local 模式 / lastError 存在则 stale 且 ok=false / verified 正常则 ok=true), scripts/test-publish-dashboard-pages.js 新建 16 条 (含 buildPublishState 字段与 writePublishState 写临时目录后 JSON 往返), scripts/run-tests.js 17/17 套件全绿; 端到端实跑 publish 成功 (commit fa81fa26, verified, state 落盘), check-dashboard-live.js 现在报 ok=true stale=false liveHasFix=true brokenPaths=0; 新 cron 已注册 (openclaw cron list 确认)",
+      "done": true
+    },
+    {
       "text": "Dashboard 线上部署被 Vercel token 权限卡住, 需 Max 处理: 线上 Dashboard (max-dashboard-psi.vercel.app) 仍是 2026-02-20 的陈旧版本, 2026-12-11 已修好的 dataUrl 路径修复尚未上线; 手动跑 `cd dashboard && vercel --prod --yes` 失败 —— 错误 'Could not retrieve Project Settings' / 'The token provided via --token argument is not valid', ~/.vercel/auth.json 里的 token (vck_0TdHB4v2..., account maxinfang-5967) 能通过 /v2/user 鉴权但 scope 受限: /v9/projects 返回空列表, /v9/projects/<projectId> 返回 not_found, /v2/teams 返回 forbidden, /v6/deployments 返回 forbidden —— 即该 token 只能读账号不能列项目/部署, 需要 Max 补一个有 project scope 的 token (或自己在 Vercel 控制台点一次 deploy); 新建的 cron dashboard-freshness (每天 09:37) 会在部署恢复后自动确认线上 lastUpdate 与本地一致并停止告警",
       "done": true
     },
@@ -261,5 +265,5 @@
       "done": true
     }
   ],
-  "lastUpdate": "2026-12-13T16:05:07.819Z"
+  "lastUpdate": "2026-12-13T16:12:09.872Z"
 }
