@@ -787,22 +787,27 @@
             .then(r => r.json())
             .then(d => {
                 const degraded = d.status === 'degraded';
+                const isDown = d.status === 'down';
                 const statusLabel = document.getElementById('providerStatusLabel');
                 const active = document.getElementById('providerActive');
                 const falState = document.getElementById('providerFalState');
                 const detail = document.getElementById('providerStatusDetail');
 
-                statusLabel.textContent = (d.status || 'unknown').toUpperCase();
-                statusLabel.style.color = degraded ? '#f59e0b' : (d.status === 'ok' ? '#22c55e' : '#6b7280');
+                statusLabel.textContent = isDown ? 'DOWN' : (d.status || 'unknown').toUpperCase();
+                statusLabel.style.color = isDown ? '#ef4444' : (degraded ? '#f59e0b' : (d.status === 'ok' ? '#22c55e' : '#6b7280'));
 
-                active.textContent = (d.activeProvider || 'unknown').toUpperCase();
-                active.style.color = d.activeProvider === 'fal' ? '#22c55e' : '#3b82f6';
+                // When the pipeline is fully down there is no active provider —
+                // showing 'REPLICATE' would be misleading.
+                active.textContent = isDown ? 'NONE' : (d.activeProvider || 'unknown').toUpperCase();
+                active.style.color = isDown ? '#ef4444' : (d.activeProvider === 'fal' ? '#22c55e' : '#3b82f6');
 
                 falState.textContent = d.fal && d.fal.usable ? 'OK' : 'LOCKED';
                 falState.style.color = d.fal && d.fal.usable ? '#22c55e' : '#ef4444';
 
                 let msg = '';
-                if (degraded) {
+                if (isDown) {
+                    msg = 'PIPELINE DOWN — fal.ai and Replicate are both unavailable, no video can be rendered. Top up fal.ai at fal.ai/dashboard/billing and check the Replicate account at replicate.com/account.';
+                } else if (degraded) {
                     msg = 'Running on the Replicate fallback — fal.ai is not usable.';
                     if (d.falLocked) {
                         msg += ' Top up fal.ai at fal.ai/dashboard/billing to restore it.';
@@ -812,10 +817,14 @@
                 } else {
                     msg = 'Provider status unavailable.';
                 }
-                if (d.lockReason) {
+                if (d.lockReason && !isDown) {
                     msg += ' (' + d.lockReason + ')';
                 }
                 detail.textContent = msg;
+                if (isDown) {
+                    detail.style.color = '#ef4444';
+                    detail.style.fontWeight = 'bold';
+                }
             })
             .catch(() => {
                 document.getElementById('providerStatusLabel').textContent = 'N/A';
