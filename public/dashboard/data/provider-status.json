@@ -10,9 +10,9 @@
   },
   "falLocked": true,
   "lockReason": "fal.ai account locked/unavailable: User is locked. Reason: Exhausted balance. Top up your balance at fal.ai/dashboard/billing.",
-  "lastNotifiedAt": "2026-12-18T16:05:44.485Z",
-  "daysSinceNotification": 6,
-  "checkedAt": "2026-12-24T22:23:00.995Z",
+  "lastNotifiedAt": "2026-12-25T22:17:04.398Z",
+  "daysSinceNotification": 0,
+  "checkedAt": "2026-12-25T22:23:01.240Z",
   "pipelineDown": false,
   "status": "degraded"
 }
